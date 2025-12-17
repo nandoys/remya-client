@@ -88,7 +88,7 @@ export default function CategoryPage() {
                             image={product.image}
                             vendor={product.vendor}
                             price={product.price}
-                            salePrice={product.salePrice}
+                            salePrice={(product as any).salePrice}
                             onAddToCart={() => addToCart(product)}
                         />
                     ))}

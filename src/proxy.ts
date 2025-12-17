@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-export function middleware(request: NextRequest) {
+export default function proxy(request: NextRequest) {
     const hostname = request.headers.get('host') || '';
     const { geo } = request as any; // Cast to any to access geo which is available in Vercel Edge but missing in standard types
-    const country = geo?.country || 'US'; // Default
+    const country = geo?.country || 'CD'; // Default
 
     // Logic for .ca domain
     const isCanadaDomain = hostname.includes('.ca');

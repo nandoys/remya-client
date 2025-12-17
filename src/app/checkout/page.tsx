@@ -21,7 +21,9 @@ const center = {
 
 const libraries = ["places"];
 
-export default function CheckoutPage() {
+import { Suspense } from "react";
+
+function CheckoutContent() {
     const { itemsByVendor, totalPrice, clearCart } = useCart();
     const { user, register, isAuthenticated } = useAuth(); // Auth Hook
     const { createOrder } = useOrder();
@@ -422,6 +424,14 @@ export default function CheckoutPage() {
                 </div>
             </div>
         </div>
+    );
+}
+
+export default function CheckoutPage() {
+    return (
+        <Suspense fallback={<div className="p-8 text-center text-gray-500">Chargement du paiement...</div>}>
+            <CheckoutContent />
+        </Suspense>
     );
 }
 

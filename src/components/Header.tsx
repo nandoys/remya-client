@@ -63,14 +63,24 @@ export default function Header() {
 
                     {/* Search Bar */}
                     <div className="flex-1 max-w-2xl relative">
-                        <input
-                            type="text"
-                            placeholder="Rechercher un produit, une marque..."
-                            className="w-full pl-4 pr-12 py-2.5 bg-gray-100 border-none rounded-full outline-none focus:ring-2 focus:ring-grandmax-blue/20"
-                        />
-                        <button className="absolute right-1 top-1 bottom-1 bg-grandmax-blue text-white rounded-full w-10 flex items-center justify-center hover:bg-blue-600 transition">
-                            <Search size={18} />
-                        </button>
+                        <form onSubmit={(e) => {
+                            e.preventDefault();
+                            const formData = new FormData(e.currentTarget);
+                            const query = formData.get("q") as string;
+                            if (query.trim()) {
+                                router.push(`/search?q=${encodeURIComponent(query.trim())}`);
+                            }
+                        }}>
+                            <input
+                                type="text"
+                                name="q"
+                                placeholder="Rechercher un produit, une marque..."
+                                className="w-full pl-4 pr-12 py-2.5 bg-gray-100 border-none rounded-full outline-none focus:ring-2 focus:ring-grandmax-blue/20"
+                            />
+                            <button type="submit" className="absolute right-1 top-1 bottom-1 bg-grandmax-blue text-white rounded-full w-10 flex items-center justify-center hover:bg-blue-600 transition">
+                                <Search size={18} />
+                            </button>
+                        </form>
                     </div>
 
                     {/* Actions */}

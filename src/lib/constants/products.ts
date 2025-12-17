@@ -7,7 +7,9 @@ export const FEATURED_PRODUCTS = [
         price: 450000,
         isFeatured: true,
         category: "home",
-        subcategory: "kitchen"
+        subcategory: "kitchen",
+        sku: "SAM-LL-001",
+        supplierCode: "SUP-SAM-001"
     },
     {
         id: 2,
@@ -17,7 +19,9 @@ export const FEATURED_PRODUCTS = [
         price: 15000,
         isFeatured: true,
         category: "home",
-        subcategory: "decoration"
+        subcategory: "decoration",
+        sku: "DEC-GL-002",
+        supplierCode: "SUP-DEC-002"
     },
     {
         id: 3,
@@ -27,7 +31,9 @@ export const FEATURED_PRODUCTS = [
         price: 950000,
         isFeatured: true,
         category: "electronics",
-        subcategory: "laptops"
+        subcategory: "laptops",
+        sku: "APP-MB-003",
+        supplierCode: "SUP-APP-003"
     },
     {
         id: 4,
@@ -37,7 +43,9 @@ export const FEATURED_PRODUCTS = [
         price: 45000,
         isFeatured: true,
         category: "mechanic",
-        subcategory: "tires"
+        subcategory: "tires",
+        sku: "AUT-PN-004",
+        supplierCode: "SUP-AUT-004"
     },
     {
         id: 5,
@@ -47,7 +55,9 @@ export const FEATURED_PRODUCTS = [
         price: 120000,
         isFeatured: true,
         category: "electronics",
-        subcategory: "smartphones"
+        subcategory: "smartphones",
+        sku: "GRA-PH-005",
+        supplierCode: "SUP-GRA-005"
     },
     {
         id: 6,
@@ -57,7 +67,9 @@ export const FEATURED_PRODUCTS = [
         price: 35000,
         isFeatured: true,
         category: "home",
-        subcategory: "decoration"
+        subcategory: "decoration",
+        sku: "LUM-LA-006",
+        supplierCode: "SUP-LUM-006"
     }
 ];
 
@@ -71,7 +83,9 @@ export const PROMOTION_PRODUCTS = [
         salePrice: 45000,
         isFeatured: false,
         category: "electronics",
-        subcategory: "audio"
+        subcategory: "audio",
+        sku: "AUD-EP-101",
+        supplierCode: "SUP-AUD-101"
     },
     {
         id: 102,
@@ -82,7 +96,9 @@ export const PROMOTION_PRODUCTS = [
         salePrice: 499000,
         isFeatured: true,
         category: "electronics",
-        subcategory: "tv"
+        subcategory: "tv",
+        sku: "SAM-TV-102",
+        supplierCode: "SUP-SAM-102"
     },
     {
         id: 103,
@@ -93,7 +109,9 @@ export const PROMOTION_PRODUCTS = [
         salePrice: 35000,
         isFeatured: false,
         category: "electronics",
-        subcategory: "smartphones"
+        subcategory: "smartphones",
+        sku: "TEC-WA-103",
+        supplierCode: "SUP-TEC-103"
     },
     {
         id: 104,
@@ -104,7 +122,9 @@ export const PROMOTION_PRODUCTS = [
         salePrice: 950000,
         isFeatured: true,
         category: "home",
-        subcategory: "decoration"
+        subcategory: "decoration",
+        sku: "ECO-SO-104",
+        supplierCode: "SUP-ECO-104"
     }
 ];
 
@@ -117,7 +137,9 @@ export const NEW_PRODUCTS = [
         price: 850000,
         isFeatured: false,
         category: "electronics",
-        subcategory: "cameras"
+        subcategory: "cameras",
+        sku: "SKY-DR-201",
+        supplierCode: "SUP-SKY-201"
     },
     {
         id: 202,
@@ -127,7 +149,9 @@ export const NEW_PRODUCTS = [
         price: 250000,
         isFeatured: false,
         category: "electronics",
-        subcategory: "tv"
+        subcategory: "tv",
+        sku: "PLA-CO-202",
+        supplierCode: "SUP-PLA-202"
     },
     {
         id: 203,
@@ -137,7 +161,9 @@ export const NEW_PRODUCTS = [
         price: 450000,
         isFeatured: true,
         category: "home",
-        subcategory: "kitchen"
+        subcategory: "kitchen",
+        sku: "HOM-RO-203",
+        supplierCode: "SUP-HOM-203"
     },
     {
         id: 204,
@@ -147,7 +173,9 @@ export const NEW_PRODUCTS = [
         price: 350000,
         isFeatured: false,
         category: "electronics",
-        subcategory: "laptops"
+        subcategory: "laptops",
+        sku: "ART-TA-204",
+        supplierCode: "SUP-ART-204"
     },
     {
         id: 205,
@@ -157,7 +185,9 @@ export const NEW_PRODUCTS = [
         price: 45000,
         isFeatured: false,
         category: "electronics",
-        subcategory: "cameras"
+        subcategory: "cameras",
+        sku: "SEC-CA-205",
+        supplierCode: "SUP-SEC-205"
     },
     {
         id: 206,
@@ -167,7 +197,9 @@ export const NEW_PRODUCTS = [
         price: 150000,
         isFeatured: true,
         category: "fashion",
-        subcategory: "watches"
+        subcategory: "watches",
+        sku: "CHR-WA-206",
+        supplierCode: "SUP-CHR-206"
     }
 ];
 
@@ -180,7 +212,9 @@ export const BEST_SELLER_PRODUCTS = [
         price: 180000,
         isFeatured: true,
         category: "electronics",
-        subcategory: "audio"
+        subcategory: "audio",
+        sku: "APP-AP-301",
+        supplierCode: "SUP-APP-301"
     },
     {
         id: 302,
@@ -190,7 +224,9 @@ export const BEST_SELLER_PRODUCTS = [
         price: 25000,
         isFeatured: false,
         category: "home",
-        subcategory: "kitchen"
+        subcategory: "kitchen",
+        sku: "KIT-MI-302",
+        supplierCode: "SUP-KIT-302"
     },
     {
         id: 303,
@@ -200,7 +236,9 @@ export const BEST_SELLER_PRODUCTS = [
         price: 45000,
         isFeatured: false,
         category: "electronics",
-        subcategory: "laptops"
+        subcategory: "laptops",
+        sku: "DAT-HD-303",
+        supplierCode: "SUP-DAT-303"
     },
     {
         id: 304,
@@ -210,7 +248,9 @@ export const BEST_SELLER_PRODUCTS = [
         price: 15000,
         isFeatured: true,
         category: "sports",
-        subcategory: "fitness"
+        subcategory: "fitness",
+        sku: "FIT-YO-304",
+        supplierCode: "SUP-FIT-304"
     },
     {
         id: 305,
@@ -220,7 +260,9 @@ export const BEST_SELLER_PRODUCTS = [
         price: 85000,
         isFeatured: false,
         category: "electronics",
-        subcategory: "tv"
+        subcategory: "tv",
+        sku: "CIN-PR-305",
+        supplierCode: "SUP-CIN-305"
     },
     {
         id: 306,
@@ -230,7 +272,9 @@ export const BEST_SELLER_PRODUCTS = [
         price: 35000,
         isFeatured: false,
         category: "electronics",
-        subcategory: "audio"
+        subcategory: "audio",
+        sku: "GAM-HE-306",
+        supplierCode: "SUP-GAM-306"
     }
 ];
 

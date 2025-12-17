@@ -43,7 +43,7 @@ export default function AccountPage() {
                                 <div className="flex justify-between items-center mb-4">
                                     <div>
                                         <p className="font-bold text-lg">Commande #{currentOrder.id}</p>
-                                        <p className="text-sm text-gray-500">Statut: <span className="font-medium text-blue-600">{currentOrder.status}</span></p>
+                                        <p className="text-sm text-gray-500">Statut: <span className="font-medium text-blue-600">{currentOrder.globalStatus}</span></p>
                                     </div>
                                     <Link href={`/order/${currentOrder.id}`} className="bg-grandmax-blue text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-600">
                                         Voir la carte
