@@ -4,6 +4,7 @@ import ProductCard from "../product/ProductCard";
 import { useCart } from "@/lib/context/CartContext";
 import { useRegion } from "@/lib/context/RegionContext";
 import { VENDOR_LOCATIONS } from "@/lib/shipping";
+import Link from "next/link";
 
 const PROMO_PRODUCTS = [
     {
@@ -78,13 +79,14 @@ export default function PromoSection() {
                     <h2 className="text-2xl font-bold border-l-4 border-grandmax-red pl-4 text-grandmax-dark">
                         Produits en Promotion {region === "CA" && "(Canada)"}
                     </h2>
-                    <a href="#" className="text-grandmax-blue hover:underline font-medium text-sm">Voir tout</a>
+                    <Link href="/products/promotions" className="text-grandmax-blue hover:underline font-medium text-sm">Voir tout</Link>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
                     {filteredProducts.map((product) => (
                         <ProductCard
                             key={product.id}
+                            id={product.id}
                             title={product.title}
                             image={product.image}
                             vendor={product.vendor}

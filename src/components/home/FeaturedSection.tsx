@@ -5,50 +5,8 @@ import { useCart } from "@/lib/context/CartContext";
 import { useRegion } from "@/lib/context/RegionContext";
 import { VENDOR_LOCATIONS } from "@/lib/shipping";
 
-const FEATURED_PRODUCTS = [
-    {
-        id: 1,
-        title: "Lave-Linge Samsung Intelligent",
-        image: "https://grandmaxinfinity.com/wp-content/uploads/2023/12/lave-linge-samsung.jpg", // Placeholder or real URL if public
-        vendor: "Samsung Official",
-        price: 450000,
-    },
-    {
-        id: 2,
-        title: "Guirlande lumineuse",
-        image: "https://grandmaxinfinity.com/wp-content/uploads/2023/12/guirlande.jpg",
-        vendor: "Deco Home",
-        price: 15000,
-    },
-    {
-        id: 3,
-        title: "Mac Book Air M2",
-        image: "https://grandmaxinfinity.com/wp-content/uploads/2023/12/macbook.jpg",
-        vendor: "Apple Store",
-        price: 950000,
-    },
-    {
-        id: 4,
-        title: "Pneu 195/15",
-        image: "https://grandmaxinfinity.com/wp-content/uploads/2023/12/pneu.jpg",
-        vendor: "Auto Parts",
-        price: 45000,
-    },
-    {
-        id: 5,
-        title: "Grand Max Pro Smartphone",
-        image: "https://grandmaxinfinity.com/wp-content/uploads/2023/12/phone.jpg",
-        vendor: "GrandMax Tech",
-        price: 120000,
-    },
-    {
-        id: 6,
-        title: "Lampadaire Résidentiel",
-        image: "https://grandmaxinfinity.com/wp-content/uploads/2023/12/lamp.jpg",
-        vendor: "Lumina",
-        price: 35000,
-    }
-];
+import { FEATURED_PRODUCTS } from "@/lib/constants/products";
+import Link from "next/link";
 
 export default function FeaturedSection() {
     const { addToCart } = useCart();
@@ -74,13 +32,14 @@ export default function FeaturedSection() {
                     <h2 className="text-2xl font-bold border-l-4 border-grandmax-blue pl-4 text-grandmax-dark">
                         Produits en Vedette {region === "CA" && "(Canada)"}
                     </h2>
-                    <a href="#" className="text-grandmax-blue hover:underline font-medium text-sm">Voir tout</a>
+                    <Link href="/products/featured" className="text-grandmax-blue hover:underline font-medium text-sm">Voir tout</Link>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
                     {filteredProducts.map((product) => (
                         <ProductCard
                             key={product.id}
+                            id={product.id}
                             title={product.title}
                             image={"/placeholder.jpg"}
                             vendor={product.vendor}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Product } from "@/types/product";
 import ProductGallery from "@/components/product/ProductGallery";
 import ProductInfo from "@/components/product/ProductInfo";
+import SimilarProducts from "@/components/product/SimilarProducts";
 import { ChevronRight } from "lucide-react";
 
 // Mock Data Function (replace with API later)
@@ -37,39 +38,45 @@ export default function ProductPage({ params }: { params: { slug: string } }) {
     const product = getProduct(params.slug);
 
     return (
-        <div className="bg-white min-h-screen pb-20">
-            {/* Breadcrumb */}
-            <div className="bg-gray-50 border-b">
-                <div className="max-w-[1400px] mx-auto px-4 py-3 text-sm text-gray-500 flex items-center gap-2">
-                    <Link href="/" className="hover:text-grandmax-blue">Accueil</Link>
-                    <ChevronRight size={14} />
-                    <Link href="/category/electronics" className="hover:text-grandmax-blue">Électronique</Link>
-                    <ChevronRight size={14} />
-                    <span className="text-gray-900 font-medium truncate">{product.title}</span>
-                </div>
-            </div>
-
-            <main className="max-w-[1400px] mx-auto px-4 py-8">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
-                    <ProductGallery images={product.images} title={product.title} />
-                    <ProductInfo product={product} />
-                </div>
-
-                {/* Tabs / Detailed Info */}
-                <div className="border-t pt-12">
-                    <h2 className="text-2xl font-bold mb-6">Spécifications Techniques</h2>
-                    <div className="bg-gray-50 rounded-xl p-8 border">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4">
-                            {Object.entries(product.specifications).map(([key, value]) => (
-                                <div key={key} className="flex justify-between py-3 border-b border-gray-200 last:border-0">
-                                    <span className="text-gray-600 font-medium">{key}</span>
-                                    <span className="text-gray-900">{value}</span>
-                                </div>
-                            ))}
-                        </div>
+        <>
+            <div className="bg-white min-h-screen pb-20">
+                {/* Breadcrumb */}
+                <div className="bg-gray-50 border-b">
+                    <div className="max-w-[1400px] mx-auto px-4 py-3 text-sm text-gray-500 flex items-center gap-2">
+                        <Link href="/" className="hover:text-grandmax-blue">Accueil</Link>
+                        <ChevronRight size={14} />
+                        <Link href="/category/electronics" className="hover:text-grandmax-blue">Électronique</Link>
+                        <ChevronRight size={14} />
+                        <span className="text-gray-900 font-medium truncate">{product.title}</span>
                     </div>
                 </div>
-            </main>
-        </div>
+
+                <main className="max-w-[1400px] mx-auto px-4 py-8">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
+                        <ProductGallery images={product.images} title={product.title} />
+                        <ProductInfo product={product} />
+                    </div>
+
+                    {/* Tabs / Detailed Info */}
+                    <div className="border-t pt-12">
+                        <h2 className="text-2xl font-bold mb-6">Spécifications Techniques</h2>
+                        <div className="bg-gray-50 rounded-xl p-8 border">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4">
+                                {Object.entries(product.specifications).map(([key, value]) => (
+                                    <div key={key} className="flex justify-between py-3 border-b border-gray-200 last:border-0">
+                                        <span className="text-gray-600 font-medium">{key}</span>
+                                        <span className="text-gray-900">{value}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="mt-12">
+                        <SimilarProducts />
+                    </div>
+                </main>
+            </div>
+        </>
     );
 }

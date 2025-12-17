@@ -12,8 +12,7 @@ export default function Footer() {
                             GRAND<span className="text-grandmax-blue">MAX</span>
                         </div>
                     </Link>
-                    <Link href="/cart" className="text-gray-400 hover:text-white text-sm">Panier</Link>
-                    <Link href="/order/track" className="text-gray-400 hover:text-white text-sm">Suivre ma commande</Link>
+
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
                         Votre destination numéro un pour tous vos besoins. Qualité, rapidité et fiabilité sont nos maîtres mots.
                     </p>
@@ -83,7 +82,8 @@ export default function Footer() {
                     <div className="flex items-center gap-6 mt-4 md:mt-0">
                         <span className="font-bold text-lg text-white">VISA</span>
                         <span className="font-bold text-lg text-white">Mastercard</span>
-                        <span className="font-bold text-lg text-white">PayPal</span>
+                        <span className="font-bold text-lg text-white">Stripe</span>
+                        <span className="font-bold text-lg text-white">Mobile Money</span>
                     </div>
                 </div>
             </div>

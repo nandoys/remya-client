@@ -4,16 +4,23 @@ import Link from "next/link";
 import { Search, ShoppingCart, Menu, User, MapPin } from "lucide-react";
 import { useCart } from "@/lib/context/CartContext";
 import { useAuth } from "@/lib/context/AuthContext";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import MegaMenu from "./MegaMenu";
 
 export default function Header() {
     const { totalItems } = useCart();
     const { isAuthenticated } = useAuth();
+    const pathname = usePathname();
     const router = useRouter();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
+
+    // Helper to get link class
+    const getLinkClass = (path: string) => {
+        const baseClass = "hover:text-grandmax-blue transition whitespace-nowrap";
+        return pathname === path ? `${baseClass} text-grandmax-blue` : baseClass;
+    };
 
     // Simple mobile detection
     useEffect(() => {
@@ -104,19 +111,18 @@ export default function Header() {
                             onMouseEnter={() => !isMobile && setIsMenuOpen(true)}
                             onMouseLeave={() => !isMobile && setIsMenuOpen(false)}
                         >
-                            <button className="flex items-center gap-2 hover:text-grandmax-blue transition py-2">
+                            <div className="flex items-center gap-2 hover:text-grandmax-blue transition py-2">
                                 <Menu size={20} />
-                                {/* Desktop Mega Menu Overlay */}
-                                <MegaMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} isMobile={false} />
                                 <span>Toutes les catégories</span>
-                            </button>
-
+                            </div>
+                            {/* Desktop Mega Menu Overlay */}
+                            <MegaMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} isMobile={false} />
                         </div>
-                        <Link href="#" className="hover:text-grandmax-blue transition whitespace-nowrap">Accueil</Link>
-                        <Link href="#" className="hover:text-grandmax-blue transition whitespace-nowrap">Produits en Vedette</Link>
-                        <Link href="#" className="hover:text-grandmax-blue transition whitespace-nowrap text-grandmax-blue">Promotions</Link>
-                        <Link href="#" className="hover:text-grandmax-blue transition whitespace-nowrap">Nouveautés</Link>
-                        <Link href="#" className="hover:text-grandmax-blue transition whitespace-nowrap">Meilleures Ventes</Link>
+                        <Link href="/" className={getLinkClass("/")}>Accueil</Link>
+                        <Link href="/products/featured" className={getLinkClass("/products/featured")}>Produits en Vedette</Link>
+                        <Link href="/products/promotions" className={getLinkClass("/products/promotions")}>Promotions</Link>
+                        <Link href="/products/new" className={getLinkClass("/products/new")}>Nouveautés</Link>
+                        <Link href="/products/bestsellers" className={getLinkClass("/products/bestsellers")}>Meilleures Ventes</Link>
                     </div>
                 </div>
             </div>
