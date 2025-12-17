@@ -1,0 +1,178 @@
+"use client";
+
+import { useOrder } from "@/lib/context/OrderContext";
+import { GoogleMap, Marker, useJsApiLoader, Polyline } from "@react-google-maps/api";
+import { CheckCircle, Clock, MapPin, Package, Truck } from "lucide-react";
+import { useEffect, useState } from "react";
+import { calculateDistance } from "@/lib/shipping";
+
+import { useAuth } from "@/lib/context/AuthContext";
+import { useRouter } from "next/navigation";
+
+const libraries = ["places"];
+
+export default function OrderStatusPage({ params }: { params: { id: string } }) {
+    const { currentOrder, updateOrderStatus } = useOrder();
+    const { isAuthenticated } = useAuth();
+    const router = useRouter();
+    const [timeLeft, setTimeLeft] = useState(0);
+
+    // Redirect if not authenticated (Basic Protection)
+    useEffect(() => {
+        if (!isAuthenticated) {
+            router.push('/');
+        }
+    }, [isAuthenticated, router]);
+
+    const { isLoaded } = useJsApiLoader({
+        id: 'google-map-script',
+        googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "",
+        libraries: libraries as any
+    });
+
+    if (!currentOrder) {
+        return <div className="p-20 text-center">Aucune commande active trouvée via la simulation. Retournez au checkout.</div>;
+    }
+
+    const { trackingCode, subOrders, globalStatus, driver, customer } = currentOrder;
+
+    // Calculate delivery ETA if out for delivery
+    useEffect(() => {
+        if (globalStatus === 'OUT_FOR_DELIVERY' && driver && customer) {
+            const dist = calculateDistance(driver.location.lat, driver.location.lng, customer.location.lat, customer.location.lng);
+            // Assume 30km/h avg speed -> 0.5 km/min
+            setTimeLeft(Math.ceil(dist / 0.5));
+        }
+    }, [driver?.location]);
+
+
+    // Helper to render status icon
+    const getStatusIcon = (status: string) => {
+        switch (status) {
+            case 'PREPARING': return <Package className="text-blue-500" />;
+            case 'READY_FOR_PICKUP': return <Clock className="text-orange-500" />;
+            case 'PICKED_UP': return <Truck className="text-purple-500" />;
+            case 'OUT_FOR_DELIVERY': return <Truck className="text-green-500 animate-pulse" />;
+            case 'DELIVERED': return <CheckCircle className="text-green-700" />;
+            default: return <Clock className="text-gray-400" />;
+        }
+    };
+
+    // Manual Simulation Controls
+    const advanceGlobalStatus = () => {
+        if (globalStatus === 'PREPARING') updateOrderStatus('OUT_FOR_DELIVERY'); // Skip intermediaries for quick demo
+        if (globalStatus === 'OUT_FOR_DELIVERY') updateOrderStatus('DELIVERED');
+    }
+
+    return (
+        <div className="max-w-[1000px] mx-auto px-4 py-8">
+            {/* Header */}
+            <div className="bg-white p-6 rounded-lg shadow-sm mb-6 flex justify-between items-center">
+                <div>
+                    <h1 className="text-2xl font-bold">Commande #{params.id}</h1>
+                    <p className="text-gray-500 text-sm">{new Date().toLocaleDateString()}</p>
+                </div>
+                <div className="text-right">
+                    <p className="text-sm text-gray-500 mb-1">Code de Sécurité (Livreur)</p>
+                    <div className="text-3xl font-mono font-bold tracking-widest text-grandmax-blue bg-blue-50 px-4 py-1 rounded-md border border-blue-100">
+                        {trackingCode}
+                    </div>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* Left: Status Timeline */}
+                <div className="md:col-span-2 space-y-6">
+                    {/* Live Map if Out for Delivery */}
+                    {globalStatus === 'OUT_FOR_DELIVERY' && isLoaded && (
+                        <div className="bg-white p-4 rounded-lg shadow-sm border border-grandmax-blue">
+                            <h3 className="font-bold mb-2 flex items-center gap-2">
+                                <Truck size={18} /> Suivi en Temps Réel
+                            </h3>
+                            <div className="h-[300px] w-full rounded-md overflow-hidden relative">
+                                <GoogleMap
+                                    mapContainerStyle={{ width: '100%', height: '100%' }}
+                                    center={driver?.location}
+                                    zoom={14}
+                                >
+                                    {driver && <Marker position={driver.location} label="🚗" />}
+                                    <Marker position={customer.location} label="🏠" />
+                                    {driver && (
+                                        <Polyline
+                                            path={[driver.location, customer.location]}
+                                            options={{
+                                                strokeColor: "#2563EB",
+                                                strokeOpacity: 0.8,
+                                                strokeWeight: 4,
+                                                geodesic: true,
+                                                icons: [{
+                                                    icon: { path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW },
+                                                    offset: '100%'
+                                                }]
+                                            }}
+                                        />
+                                    )}
+                                </GoogleMap>
+                                <div className="absolute top-2 right-2 bg-white px-3 py-1 rounded-full shadow-md text-sm font-bold">
+                                    ~{timeLeft} min restantes
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Vendor Lists */}
+                    <div className="bg-white p-6 rounded-lg shadow-sm">
+                        <h2 className="font-bold text-lg mb-4">État par Vendeur</h2>
+                        <div className="space-y-6">
+                            {subOrders.map((sub, idx) => (
+                                <div key={idx} className="border-b last:border-0 pb-4">
+                                    <div className="flex justify-between items-center mb-2">
+                                        <h3 className="font-bold text-gray-800">{sub.vendorName}</h3>
+                                        <span className="text-sm font-medium px-2 py-1 bg-gray-100 rounded flex items-center gap-2">
+                                            {getStatusIcon(sub.status)}
+                                            {sub.status.replace(/_/g, " ")}
+                                        </span>
+                                    </div>
+
+                                    {/* Prep Timer */}
+                                    {sub.status === 'PREPARING' && (
+                                        <div className="text-sm text-gray-600 flex items-center gap-2">
+                                            <div className="w-full bg-gray-200 rounded-full h-2.5 max-w-[200px]">
+                                                <div
+                                                    className="bg-blue-600 h-2.5 rounded-full transition-all duration-1000"
+                                                    style={{ width: `${(sub.prepTimeRemaining! / 15) * 100}%` }}
+                                                ></div>
+                                            </div>
+                                            <span>{sub.prepTimeRemaining}m prep time</span>
+                                            {sub.delayRequested && <span className="text-orange-500 font-bold ml-2">Wait Requested!</span>}
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Right: Simulation Controls */}
+                <div>
+                    <div className="bg-gray-50 p-6 rounded-lg border border-dashed border-gray-300">
+                        <h3 className="font-bold mb-4 text-gray-500 uppercase text-xs">Simulateur (Demo)</h3>
+                        <p className="text-xs text-gray-400 mb-4">
+                            En production, ces status changent via l'app Vendeur/Livreur.
+                        </p>
+
+                        <div className="space-y-2">
+                            <button
+                                onClick={advanceGlobalStatus}
+                                className="w-full bg-white border border-gray-300 py-2 rounded text-sm hover:bg-gray-100"
+                            >
+                                Avancer l'état global
+                                <div className="text-xs text-blue-600 font-bold mt-1">{globalStatus} → Next</div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}

@@ -63,7 +63,7 @@ export default function CartPage() {
                                             onClick={() => removeFromCart(item.id)}
                                             className="text-red-500 text-sm flex items-center gap-1 hover:underline"
                                         >
-                                            <Trash2 size={14} /> Produce
+                                            <Trash2 size={14} /> Retirer
                                         </button>
                                     </div>
                                 </div>

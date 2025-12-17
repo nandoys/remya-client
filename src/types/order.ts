@@ -1,0 +1,40 @@
+export type Orderstatus =
+    | 'PENDING'
+    | 'PREPARING'
+    | 'READY_FOR_PICKUP'
+    | 'PICKED_UP'
+    | 'OUT_FOR_DELIVERY'
+    | 'DELIVERED';
+
+export interface VendorSubOrder {
+    vendorName: string;
+    items: any[]; // Simplification for now
+    status: Orderstatus;
+    prepTimeRemaining?: number; // Minutes
+    delayRequested?: boolean;
+    pickedUp?: boolean;
+}
+
+export interface Order {
+    id: string;
+    trackingCode: string; // 6-digit security code
+    customer: {
+        name: string;
+        location: { lat: number; lng: number };
+        email: string;
+        phone: string;
+    };
+    totalPrice: number;
+    createdAt: Date;
+
+    // Multi-vendor Sub-orders
+    subOrders: VendorSubOrder[];
+
+    // Delivery Info (Global Status)
+    globalStatus: Orderstatus;
+    driver?: {
+        name: string;
+        location: { lat: number; lng: number };
+        phone: string;
+    };
+}

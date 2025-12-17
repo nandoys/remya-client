@@ -12,6 +12,8 @@ export default function Footer() {
                             GRAND<span className="text-grandmax-blue">MAX</span>
                         </div>
                     </Link>
+                    <Link href="/cart" className="text-gray-400 hover:text-white text-sm">Panier</Link>
+                    <Link href="/order/track" className="text-gray-400 hover:text-white text-sm">Suivre ma commande</Link>
                     <p className="text-gray-400 text-sm mb-6 leading-relaxed">
                         Votre destination numéro un pour tous vos besoins. Qualité, rapidité et fiabilité sont nos maîtres mots.
                     </p>

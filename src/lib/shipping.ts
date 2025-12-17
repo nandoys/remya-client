@@ -28,12 +28,19 @@ export function calculateShippingCost(distanceKm: number): number {
     return Math.ceil(BASE_RATE + (distanceKm * RATE_PER_KM));
 }
 
-// Mock vendor locations (Lat/Lng for Brazzaville area roughly)
-export const VENDOR_LOCATIONS: Record<string, { lat: number, lng: number }> = {
-    "Samsung Official": { lat: -4.2634, lng: 15.2429 }, // Centre ville
-    "Deco Home": { lat: -4.2700, lng: 15.2800 }, // Ouenze
-    "Apple Store": { lat: -4.2634, lng: 15.2429 },
-    "Auto Parts": { lat: -4.2500, lng: 15.2600 },
-    "GrandMax Tech": { lat: -4.2634, lng: 15.2429 },
-    "Lumina": { lat: -4.2800, lng: 15.2500 },
+// Mock vendor locations
+// Added country field: "CG" (Congo) or "CA" (Canada)
+export const VENDOR_LOCATIONS: Record<string, { lat: number, lng: number, country: "CG" | "CA" }> = {
+    // Congo Vendors
+    "Samsung Official": { lat: -4.2634, lng: 15.2429, country: "CG" }, // Centre ville
+    "Deco Home": { lat: -4.2700, lng: 15.2800, country: "CG" }, // Ouenze
+    "Apple Store": { lat: -4.2634, lng: 15.2429, country: "CG" },
+    "Auto Parts": { lat: -4.2500, lng: 15.2600, country: "CG" },
+    "GrandMax Tech": { lat: -4.2634, lng: 15.2429, country: "CG" },
+    "Lumina": { lat: -4.2800, lng: 15.2500, country: "CG" },
+
+    // Canada Vendors (Mock: Montreal area)
+    "Maple Electronics": { lat: 45.5017, lng: -73.5673, country: "CA" },
+    "Canada Gadgets": { lat: 45.5088, lng: -73.5540, country: "CA" },
+    "Quebec Fashion": { lat: 45.5200, lng: -73.5800, country: "CA" }
 };

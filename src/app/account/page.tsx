@@ -1,0 +1,364 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useAuth } from "@/lib/context/AuthContext";
+import { useRouter } from "next/navigation";
+import {
+    Package, Shield, User, CreditCard, MapPin, Clock, LogOut, Crown, CheckCircle
+} from "lucide-react";
+import Link from "next/link";
+import { useOrder } from "@/lib/context/OrderContext"; // MOCK for order tracking
+
+type Tab = 'TRACKING' | 'SUBSCRIPTION' | 'SECURITY' | 'PERSONAL' | 'BILLING' | 'SHIPPING' | 'HISTORY';
+
+export default function AccountPage() {
+    const { user, logout, isAuthenticated, updateProfileType } = useAuth();
+    const router = useRouter();
+    const [activeTab, setActiveTab] = useState<Tab>('TRACKING');
+    const [isChangingPlan, setIsChangingPlan] = useState(false);
+
+    // Always call hooks at top level
+    const { currentOrder } = useOrder(); // Using context mock for Tracking tab
+
+    // Redirect if not authenticated
+    useEffect(() => {
+        if (!isAuthenticated) {
+            router.push('/login');
+        }
+    }, [isAuthenticated, router]);
+
+    // Don't render content until authenticated
+    if (!isAuthenticated) {
+        return null;
+    }
+
+    const renderContent = () => {
+        switch (activeTab) {
+            case 'TRACKING':
+                return (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-6">Suivi de Commande</h2>
+                        {currentOrder ? (
+                            <div className="bg-white border rounded-lg p-6 shadow-sm">
+                                <div className="flex justify-between items-center mb-4">
+                                    <div>
+                                        <p className="font-bold text-lg">Commande #{currentOrder.id}</p>
+                                        <p className="text-sm text-gray-500">Statut: <span className="font-medium text-blue-600">{currentOrder.status}</span></p>
+                                    </div>
+                                    <Link href={`/order/${currentOrder.id}`} className="bg-grandmax-blue text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-600">
+                                        Voir la carte
+                                    </Link>
+                                </div>
+                                <div className="space-y-2">
+                                    {currentOrder.subOrders.map((sub, idx) => (
+                                        <div key={idx} className="flex justify-between text-sm py-2 border-b last:border-0">
+                                            <span>{sub.vendorName}</span>
+                                            <span className="bg-gray-100 px-2 py-1 rounded text-xs">{sub.status}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="text-center py-12 bg-white rounded-lg border border-dashed">
+                                <Package size={48} className="mx-auto text-gray-300 mb-4" />
+                                <p className="text-gray-500">Aucune commande active en cours.</p>
+                                <Link href="/" className="text-grandmax-blue font-medium mt-2 inline-block">Commencer mes achats</Link>
+                            </div>
+                        )}
+                    </div>
+                );
+            case 'SUBSCRIPTION':
+                return (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-6">Mon Abonnement</h2>
+
+                        {/* Current Plan Card */}
+                        <div className="bg-white border rounded-lg p-6 shadow-sm mb-6 relative overflow-hidden">
+                            <div className="absolute top-0 right-0 bg-green-100 text-green-800 text-xs font-bold px-3 py-1 rounded-bl-lg flex items-center gap-1">
+                                <CheckCircle size={12} /> ACTIF
+                            </div>
+                            <div className="flex items-center gap-4 mb-6">
+                                <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center text-grandmax-blue">
+                                    <Crown size={32} />
+                                </div>
+                                <div>
+                                    <h3 className="text-xl font-bold text-gray-900">Carte {user?.profileType || "SSID"}</h3>
+                                    <p className="text-sm text-gray-500">Renouvellement le {new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toLocaleDateString()}</p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t pt-6">
+                                <p className="font-bold text-gray-900">Actif</p>
+                            </div>
+                            <div>
+                                <p className="text-sm font-medium text-gray-500 mb-1">Date d'expiration</p>
+                                <p className="font-bold text-gray-900">{new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toLocaleDateString()}</p>
+                            </div>
+                        </div>
+
+
+                        {/* Change Plan Button/Section */}
+                        <div className="bg-white border rounded-lg p-6 shadow-sm mb-6">
+                            <h3 className="text-lg font-bold mb-4">Changer d'offre</h3>
+
+                            {!isChangingPlan ? (
+                                <button
+                                    onClick={() => setIsChangingPlan(true)}
+                                    className="bg-white border border-gray-300 text-gray-700 font-bold py-2 px-4 rounded hover:bg-gray-50 transition"
+                                >
+                                    Modifier mon abonnement
+                                </button>
+                            ) : (
+                                <div className="space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
+                                    <p className="text-sm text-gray-500 mb-2">Sélectionnez votre nouveau plan :</p>
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        {[
+                                            { id: 'SSID', name: 'SSID', price: 'Gratuit', desc: 'Accès standard' },
+                                            { id: 'BIP', name: 'BIP', price: '$10/mois', desc: 'Avantages privilégiés' },
+                                            { id: 'BINOM', name: 'BINOM', price: '$20/mois', desc: 'Premium tout inclus' },
+                                        ].map((plan) => (
+                                            <div
+                                                key={plan.id}
+                                                onClick={() => {
+                                                    if (plan.id === user?.profileType) return;
+                                                    if (confirm(`Confirmer le passage au plan ${plan.name} ?`)) {
+                                                        updateProfileType(plan.id as any).then(() => {
+                                                            alert("Abonnement mis à jour !");
+                                                            setIsChangingPlan(false);
+                                                        });
+                                                    }
+                                                }}
+                                                className={`cursor-pointer border-2 rounded-lg p-4 transition-all hover:shadow-md ${user?.profileType === plan.id
+                                                    ? 'border-grandmax-blue bg-blue-50 ring-2 ring-blue-200'
+                                                    : 'border-gray-200 hover:border-blue-300'
+                                                    }`}
+                                            >
+                                                <div className="flex justify-between items-center mb-2">
+                                                    <span className="font-bold text-lg">{plan.name}</span>
+                                                    {user?.profileType === plan.id && <CheckCircle size={16} className="text-grandmax-blue" />}
+                                                </div>
+                                                <p className="text-grandmax-blue font-bold mb-1">{plan.price}</p>
+                                                <p className="text-xs text-gray-500">{plan.desc}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <button
+                                        onClick={() => setIsChangingPlan(false)}
+                                        className="text-gray-500 text-sm hover:underline mt-2"
+                                    >
+                                        Annuler
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Settings */}
+                        <div className="bg-white border rounded-lg p-6 shadow-sm mb-6">
+                            <h3 className="text-lg font-bold mb-4">Paramètres</h3>
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <p className="font-medium text-gray-900">Réabonnement automatique</p>
+                                    <p className="text-sm text-gray-500">Votre abonnement sera renouvelé automatiquement à la fin de la période.</p>
+                                </div>
+                                <label className="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" defaultChecked className="sr-only peer" />
+                                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-grandmax-blue"></div>
+                                </label>
+                            </div>
+                        </div>
+
+                        {/* Payment Method */}
+                        <div className="bg-white border rounded-lg p-6 shadow-sm">
+                            <h3 className="text-lg font-bold mb-4">Moyen de paiement enregistré</h3>
+                            <div className="flex items-center justify-between border p-4 rounded-lg">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-10 h-6 bg-gray-100 rounded flex items-center justify-center text-xs font-bold text-gray-600 border">
+                                        VISA
+                                    </div>
+                                    <div>
+                                        <p className="font-medium text-sm">Visa se terminant par 4242</p>
+                                        <p className="text-xs text-gray-500">Expire le 12/28</p>
+                                    </div>
+                                </div>
+                                <button className="text-blue-600 text-sm hover:underline font-medium">Modifier</button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            case 'SECURITY':
+                return (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-6">Sécurité</h2>
+                        <div className="bg-white border rounded-lg p-6 shadow-sm max-w-lg">
+                            <form className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700">Ancien mot de passe</label>
+                                    <input type="password" className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:ring-grandmax-blue focus:border-grandmax-blue" />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700">Nouveau mot de passe</label>
+                                    <input type="password" className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:ring-grandmax-blue focus:border-grandmax-blue" />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700">Confirmer le nouveau mot de passe</label>
+                                    <input type="password" className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:ring-grandmax-blue focus:border-grandmax-blue" />
+                                </div>
+                                <button className="w-full bg-grandmax-blue text-white py-2 rounded font-bold hover:bg-blue-600">Mettre à jour</button>
+                            </form>
+                        </div>
+                    </div>
+                );
+            case 'PERSONAL':
+                return (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-6">Informations Personnelles</h2>
+                        <div className="bg-white border rounded-lg p-6 shadow-sm max-w-lg">
+                            <form className="space-y-4">
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700">Prénom</label>
+                                        <input type="text" defaultValue={user?.firstName} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3" />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700">Nom</label>
+                                        <input type="text" defaultValue={user?.lastName} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3" />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700">Email</label>
+                                    <input type="email" defaultValue={user?.email} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 bg-gray-50" readOnly />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700">Téléphone</label>
+                                    <input type="tel" defaultValue={user?.phone} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3" />
+                                </div>
+                                <button className="w-full bg-grandmax-blue text-white py-2 rounded font-bold hover:bg-blue-600">Sauvegarder</button>
+                            </form>
+                        </div>
+                    </div>
+                );
+            case 'BILLING':
+                return (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-6">Informations de Facturation</h2>
+                        <div className="bg-white border rounded-lg p-6 shadow-sm mb-4">
+                            <div className="flex justify-between items-start">
+                                <div>
+                                    <p className="font-bold">{user?.firstName} {user?.lastName}</p>
+                                    <p className="text-gray-600">123 Avenue de la Paix</p>
+                                    <p className="text-gray-600">Brazzaville, Congo</p>
+                                </div>
+                                <button className="text-blue-600 text-sm hover:underline">Modifier</button>
+                            </div>
+                        </div>
+                        <button className="text-grandmax-blue font-bold text-sm hover:underline">+ Ajouter une adresse de facturation</button>
+                    </div>
+                );
+            case 'SHIPPING':
+                return (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-6">Informations de Livraison</h2>
+                        <div className="bg-white border rounded-lg p-6 shadow-sm mb-4">
+                            <div className="flex justify-between items-start">
+                                <div>
+                                    <span className="bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded mb-2 inline-block">Défaut</span>
+                                    <p className="font-bold">{user?.firstName} {user?.lastName}</p>
+                                    <p className="text-gray-600">45 Rue Mbochi</p>
+                                    <p className="text-gray-600">Pointe-Noire, Congo</p>
+                                </div>
+                                <div className="space-x-2">
+                                    <button className="text-blue-600 text-sm hover:underline">Modifier</button>
+                                    <button className="text-red-500 text-sm hover:underline">Supprimer</button>
+                                </div>
+                            </div>
+                        </div>
+                        <button className="text-grandmax-blue font-bold text-sm hover:underline">+ Ajouter une adresse de livraison</button>
+                    </div>
+                );
+            case 'HISTORY':
+                return (
+                    <div>
+                        <h2 className="text-2xl font-bold mb-6">Historique de Commande</h2>
+                        <div className="space-y-4">
+                            {[1, 2, 3].map((i) => (
+                                <div key={i} className="bg-white border rounded-lg p-6 shadow-sm flex items-center justify-between">
+                                    <div>
+                                        <p className="font-bold">Commande #ORD-2023-{1000 + i}</p>
+                                        <p className="text-sm text-gray-500">Date: {new Date().toLocaleDateString()}</p>
+                                        <p className="text-sm text-gray-500">Total: ${(Math.random() * 500).toFixed(2)}</p>
+                                    </div>
+                                    <div className="text-right">
+                                        <span className="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-bold">LIVRÉ</span>
+                                        <div className="mt-2">
+                                            <a href="#" className="text-blue-600 text-sm hover:underline">Voir détails</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                );
+            default:
+                return null;
+        }
+    };
+
+    const NavItem = ({ id, label, icon: Icon }: { id: Tab, label: string, icon: any }) => (
+        <button
+            onClick={() => setActiveTab(id)}
+            className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${activeTab === id
+                ? 'bg-grandmax-blue text-white shadow-md'
+                : 'text-gray-600 hover:bg-gray-100'
+                }`}
+        >
+            <Icon size={18} />
+            <span>{label}</span>
+        </button>
+    );
+
+    return (
+        <div className="min-h-screen bg-gray-50 py-12">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+
+                    {/* Sidebar */}
+                    <div className="md:col-span-1">
+                        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+                            <div className="flex items-center space-x-3 mb-6">
+                                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-grandmax-blue font-bold text-xl">
+                                    {user?.firstName?.[0] || "U"}
+                                </div>
+                                <div>
+                                    <p className="font-bold text-gray-900">{user?.firstName} {user?.lastName}</p>
+                                    <p className="text-xs text-gray-500">{user?.profileType} Member</p>
+                                </div>
+                            </div>
+                            <nav className="space-y-1">
+                                <NavItem id="TRACKING" label="Suivi de Commande" icon={Package} />
+                                <NavItem id="SUBSCRIPTION" label="Mon Abonnement" icon={Crown} />
+                                <NavItem id="SECURITY" label="Sécurité" icon={Shield} />
+                                <NavItem id="PERSONAL" label="Info. Personnelles" icon={User} />
+                                <NavItem id="BILLING" label="Info. Facturation" icon={CreditCard} />
+                                <NavItem id="SHIPPING" label="Info. Livraison" icon={MapPin} />
+                                <NavItem id="HISTORY" label="Historique" icon={Clock} />
+                            </nav>
+                        </div>
+
+                        <button
+                            onClick={logout}
+                            className="w-full flex items-center space-x-3 px-4 py-3 bg-white border border-gray-200 text-red-500 rounded-lg hover:bg-red-50 font-medium transition"
+                        >
+                            <LogOut size={18} />
+                            <span>Déconnexion</span>
+                        </button>
+                    </div>
+
+                    {/* Content */}
+                    <div className="md:col-span-3">
+                        {renderContent()}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}

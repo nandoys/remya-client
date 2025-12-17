@@ -2,6 +2,8 @@
 
 import ProductCard from "../product/ProductCard";
 import { useCart } from "@/lib/context/CartContext";
+import { useRegion } from "@/lib/context/RegionContext";
+import { VENDOR_LOCATIONS } from "@/lib/shipping";
 
 const PROMO_PRODUCTS = [
     {
@@ -24,7 +26,7 @@ const PROMO_PRODUCTS = [
         id: 13,
         title: "Smart TV LG 55\"",
         image: "/placeholder.jpg",
-        vendor: "LG Electronics",
+        vendor: "Samsung Official", // Changed to match existing mock vendor
         price: 450000,
         salePrice: 399000,
     },
@@ -32,7 +34,7 @@ const PROMO_PRODUCTS = [
         id: 14,
         title: "Casque Sony WH-1000XM5",
         image: "/placeholder.jpg",
-        vendor: "Sony Bass",
+        vendor: "GrandMax Tech", // Changed to match existing mock vendor
         price: 250000,
         salePrice: 210000,
     },
@@ -40,7 +42,7 @@ const PROMO_PRODUCTS = [
         id: 15,
         title: "Console PS5 Digital",
         image: "/placeholder.jpg",
-        vendor: "Sony Interactive",
+        vendor: "GrandMax Tech",
         price: 400000,
         salePrice: 350000,
     },
@@ -56,18 +58,31 @@ const PROMO_PRODUCTS = [
 
 export default function PromoSection() {
     const { addToCart } = useCart();
+    const { region } = useRegion();
+
+    const filteredProducts = PROMO_PRODUCTS.filter(product => {
+        const vendorInfo = VENDOR_LOCATIONS[product.vendor];
+        const vendorCountry = vendorInfo?.country || "CG";
+
+        if (region === "CA") {
+            return vendorCountry === "CA";
+        } else {
+            return vendorCountry !== "CA";
+        }
+    });
+
     return (
         <section className="py-12 bg-gray-50">
             <div className="max-w-[1400px] mx-auto px-4">
                 <div className="flex items-center justify-between mb-8">
                     <h2 className="text-2xl font-bold border-l-4 border-grandmax-red pl-4 text-grandmax-dark">
-                        Produits en Promotion
+                        Produits en Promotion {region === "CA" && "(Canada)"}
                     </h2>
                     <a href="#" className="text-grandmax-blue hover:underline font-medium text-sm">Voir tout</a>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
-                    {PROMO_PRODUCTS.map((product) => (
+                    {filteredProducts.map((product) => (
                         <ProductCard
                             key={product.id}
                             title={product.title}
@@ -78,6 +93,9 @@ export default function PromoSection() {
                             onAddToCart={() => addToCart(product)}
                         />
                     ))}
+                    {filteredProducts.length === 0 && (
+                        <p className="col-span-full text-center text-gray-500 py-8">Aucun produit en promotion pour votre région.</p>
+                    )}
                 </div>
             </div>
         </section>

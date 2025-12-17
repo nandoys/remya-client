@@ -3,22 +3,42 @@
 import Link from "next/link";
 import { Search, ShoppingCart, Menu, User, MapPin } from "lucide-react";
 import { useCart } from "@/lib/context/CartContext";
+import { useAuth } from "@/lib/context/AuthContext";
+import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import MegaMenu from "./MegaMenu";
 
 export default function Header() {
     const { totalItems } = useCart();
+    const { isAuthenticated } = useAuth();
+    const router = useRouter();
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [isMobile, setIsMobile] = useState(false);
+
+    // Simple mobile detection
+    useEffect(() => {
+        const checkMobile = () => setIsMobile(window.innerWidth < 768);
+        checkMobile();
+        window.addEventListener('resize', checkMobile);
+        return () => window.removeEventListener('resize', checkMobile);
+    }, []);
 
     return (
         <header className="bg-white shadow-sm sticky top-0 z-50">
+            {/* Mobile Mega Menu Overlay */}
+            {isMobile && <MegaMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} isMobile={true} />}
             {/* Top Bar */}
             <div className="border-b border-gray-100">
                 <div className="max-w-[1400px] mx-auto px-4 py-2 flex items-center justify-between text-xs text-gray-500">
                     <div className="flex items-center gap-4">
-                        <span className="flex items-center gap-1"><MapPin size={14} /> Livraison à: Congo (Brazzaville)</span>
+                        <span className="flex items-center gap-1"><MapPin size={14} /> Livraison à: Congo (Kinshasa)</span>
                         <span>+242 06 000 00 00</span>
                     </div>
                     <div className="flex items-center gap-4">
                         <Link href="#">Vendre sur GrandMax</Link>
-                        <Link href="#">Suivre ma commande</Link>
+                        <Link href="/order/track">
+                            <span>Suivre ma commande</span>
+                        </Link>
                         <Link href="#">Aide</Link>
                     </div>
                 </div>
@@ -48,12 +68,19 @@ export default function Header() {
 
                     {/* Actions */}
                     <div className="flex items-center gap-6">
-                        <Link href="#" className="flex flex-col items-center text-gray-600 hover:text-grandmax-blue transition">
-                            <User size={24} />
-                            <span className="text-xs font-medium mt-1">Compte</span>
-                        </Link>
+                        {isAuthenticated ? (
+                            <Link href="/account" className="flex items-center space-x-1 hover:text-grandmax-blue">
+                                <User size={20} />
+                                <span>Compte</span>
+                            </Link>
+                        ) : (
+                            <Link href="/register" className="flex items-center space-x-1 hover:text-grandmax-blue">
+                                <User size={20} />
+                                <span>S'inscrire</span>
+                            </Link>
+                        )}
 
-                        <Link href="/cart" className="flex flex-col items-center text-gray-600 hover:text-grandmax-blue transition relative">
+                        <Link href="/cart" className="relative flex items-center space-x-1 hover:text-grandmax-blue">
                             <div className="relative">
                                 <ShoppingCart size={24} />
                                 {totalItems > 0 && (
@@ -71,11 +98,20 @@ export default function Header() {
             {/* Navigation */}
             <div className="bg-grandmax-dark text-white">
                 <div className="max-w-[1400px] mx-auto px-4">
-                    <div className="flex items-center gap-8 overflow-x-auto py-3 text-sm font-medium scrollbar-hide">
-                        <button className="flex items-center gap-2 hover:text-grandmax-blue transition">
-                            <Menu size={20} />
-                            <span>Toutes les catégories</span>
-                        </button>
+                    <div className="flex items-center gap-8 overflow-x-visible py-3 text-sm font-medium scrollbar-hide relative">
+                        <div
+                            className="group"
+                            onMouseEnter={() => !isMobile && setIsMenuOpen(true)}
+                            onMouseLeave={() => !isMobile && setIsMenuOpen(false)}
+                        >
+                            <button className="flex items-center gap-2 hover:text-grandmax-blue transition py-2">
+                                <Menu size={20} />
+                                {/* Desktop Mega Menu Overlay */}
+                                <MegaMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} isMobile={false} />
+                                <span>Toutes les catégories</span>
+                            </button>
+
+                        </div>
                         <Link href="#" className="hover:text-grandmax-blue transition whitespace-nowrap">Accueil</Link>
                         <Link href="#" className="hover:text-grandmax-blue transition whitespace-nowrap">Produits en Vedette</Link>
                         <Link href="#" className="hover:text-grandmax-blue transition whitespace-nowrap text-grandmax-blue">Promotions</Link>

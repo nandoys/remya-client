@@ -4,6 +4,9 @@ import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Providers from "@/components/Providers";
+import { RegionProvider } from "@/lib/context/RegionContext";
+import { OrderProvider } from "@/lib/context/OrderContext";
+import { AuthProvider } from "@/lib/context/AuthContext";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -19,15 +22,21 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr">
-      <body className={inter.className}>
+      <body className={inter.className} suppressHydrationWarning>
         <Providers>
-          <div className="flex flex-col min-h-screen bg-grandmax-light">
-            <Header />
-            <main className="flex-1">
-              {children}
-            </main>
-            <Footer />
-          </div>
+          <RegionProvider>
+            <AuthProvider>
+              <OrderProvider>
+                <div className="flex flex-col min-h-screen bg-grandmax-light">
+                  <Header />
+                  <main className="flex-1">
+                    {children}
+                  </main>
+                  <Footer />
+                </div>
+              </OrderProvider>
+            </AuthProvider>
+          </RegionProvider>
         </Providers>
       </body>
     </html>
