@@ -1,0 +1,111 @@
+"use client";
+
+import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+
+export interface CartItem {
+    id: number;
+    title: string;
+    image: string;
+    vendor: string;
+    price: number;
+    quantity: number;
+    salePrice?: number;
+}
+
+interface CartContextType {
+    items: CartItem[];
+    addToCart: (item: Omit<CartItem, "quantity">) => void;
+    removeFromCart: (id: number) => void;
+    updateQuantity: (id: number, quantity: number) => void;
+    clearCart: () => void;
+    totalItems: number;
+    totalPrice: number;
+    itemsByVendor: Record<string, CartItem[]>;
+}
+
+const CartContext = createContext<CartContextType | undefined>(undefined);
+
+export function CartProvider({ children }: { children: ReactNode }) {
+    const [items, setItems] = useState<CartItem[]>([]);
+
+    // Load from local storage on mount
+    useEffect(() => {
+        const saved = localStorage.getItem("grandmax_cart");
+        if (saved) {
+            try {
+                setItems(JSON.parse(saved));
+            } catch (e) {
+                console.error("Failed to load cart", e);
+            }
+        }
+    }, []);
+
+    // Save to local storage on change
+    useEffect(() => {
+        localStorage.setItem("grandmax_cart", JSON.stringify(items));
+    }, [items]);
+
+    const addToCart = (newItem: Omit<CartItem, "quantity">) => {
+        setItems((prev) => {
+            const existing = prev.find((i) => i.id === newItem.id);
+            if (existing) {
+                return prev.map((i) =>
+                    i.id === newItem.id ? { ...i, quantity: i.quantity + 1 } : i
+                );
+            }
+            return [...prev, { ...newItem, quantity: 1 }];
+        });
+    };
+
+    const removeFromCart = (id: number) => {
+        setItems((prev) => prev.filter((i) => i.id !== id));
+    };
+
+    const updateQuantity = (id: number, quantity: number) => {
+        if (quantity < 1) return;
+        setItems((prev) =>
+            prev.map((i) => (i.id === id ? { ...i, quantity } : i))
+        );
+    };
+
+    const clearCart = () => setItems([]);
+
+    const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
+
+    const totalPrice = items.reduce((sum, item) => {
+        const price = item.salePrice || item.price;
+        return sum + price * item.quantity;
+    }, 0);
+
+    // Group items by vendor for shipping calculation
+    const itemsByVendor = items.reduce((acc, item) => {
+        if (!acc[item.vendor]) acc[item.vendor] = [];
+        acc[item.vendor].push(item);
+        return acc;
+    }, {} as Record<string, CartItem[]>);
+
+    return (
+        <CartContext.Provider
+            value={{
+                items,
+                addToCart,
+                removeFromCart,
+                updateQuantity,
+                clearCart,
+                totalItems,
+                totalPrice,
+                itemsByVendor,
+            }}
+        >
+            {children}
+        </CartContext.Provider>
+    );
+}
+
+export function useCart() {
+    const context = useContext(CartContext);
+    if (context === undefined) {
+        throw new Error("useCart must be used within a CartProvider");
+    }
+    return context;
+}
