@@ -1,27 +1,46 @@
 "use client";
 
+import { useState, useEffect } from "react";
+
 import ProductCard from "@/components/product/ProductCard";
 import { useCart } from "@/lib/context/CartContext";
 import { useRegion } from "@/lib/context/RegionContext";
-import { FEATURED_PRODUCTS } from "@/lib/constants/products";
-import { VENDOR_LOCATIONS } from "@/lib/shipping";
+import { getFeaturedProducts } from "@/lib/api";
+import Pagination from "@/components/ui/Pagination";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Loader2 } from "lucide-react";
 
 export default function FeaturedProductsPage() {
     const { addToCart } = useCart();
     const { region } = useRegion();
+    const [products, setProducts] = useState<any[]>([]);
+    const [meta, setMeta] = useState<any>({ page: 1, totalPage: 0 });
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
-    const filteredProducts = FEATURED_PRODUCTS.filter(product => {
-        const vendorInfo = VENDOR_LOCATIONS[product.vendor];
-        const vendorCountry = vendorInfo?.country || "CG";
-
-        if (region === "CA") {
-            return vendorCountry === "CA";
-        } else {
-            return vendorCountry !== "CA";
+    const fetchProducts = async (page: number) => {
+        setIsLoading(true);
+        setError(null);
+        try {
+            const response = await getFeaturedProducts(page);
+            setProducts(response.data);
+            setMeta(response.meta);
+        } catch (err) {
+            setError("Impossible de charger les produits en vedette.");
+            console.error(err);
+        } finally {
+            setIsLoading(false);
         }
-    });
+    };
+
+    useEffect(() => {
+        fetchProducts(1);
+    }, []);
+
+    const handlePageChange = (page: number) => {
+        fetchProducts(page);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
 
     return (
         <div className="bg-white min-h-screen">
@@ -42,25 +61,60 @@ export default function FeaturedProductsPage() {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                    {filteredProducts.map((product) => (
-                        <ProductCard
-                            key={product.id}
-                            id={product.id}
-                            title={product.title}
-                            image={"/placeholder.jpg"} // Using placeholder as the mock URLs might be broken or external
-                            vendor={product.vendor}
-                            price={product.price}
-                            onAddToCart={() => addToCart({ ...product, image: "/placeholder.jpg" })}
-                        />
-                    ))}
-                    {filteredProducts.length === 0 && (
-                        <div className="col-span-full py-20 text-center">
-                            <p className="text-gray-500 text-lg">Aucun produit en vedette disponible pour votre région ({region === 'CA' ? 'Canada' : 'Global'}).</p>
+                {isLoading ? (
+                    <div className="flex flex-col items-center justify-center py-20">
+                        <Loader2 className="w-10 h-10 text-grandmax-blue animate-spin mb-4" />
+                        <p className="text-gray-500 font-medium">Chargement des produits...</p>
+                    </div>
+                ) : error ? (
+                    <div className="text-center py-20">
+                        <p className="text-red-500 mb-4">{error}</p>
+                        <button
+                            onClick={() => fetchProducts(meta.page)}
+                            className="bg-grandmax-blue text-white px-6 py-2 rounded-full font-bold hover:bg-blue-600 transition"
+                        >
+                            Réessayer
+                        </button>
+                    </div>
+                ) : (
+                    <>
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-12">
+                            {products.map((product) => (
+                                <ProductCard
+                                    key={product.id}
+                                    id={product.id}
+                                    title={product.name}
+                                    image={product.image || "/placeholder.jpg"}
+                                    vendor={product.vendor?.name || "Boutique Officielle"}
+                                    price={parseFloat(product.price) || 0}
+                                    salePrice={parseFloat(product.salePrice) || undefined}
+                                    onAddToCart={() => addToCart({
+                                        id: product.id,
+                                        title: product.name,
+                                        image: product.image || "/placeholder.jpg",
+                                        price: parseFloat(product.price) || 0,
+                                        vendor: product.vendor?.name || "Boutique Officielle"
+                                    })}
+                                />
+                            ))}
                         </div>
-                    )}
-                </div>
+
+                        {products.length === 0 && (
+                            <div className="text-center py-20 text-gray-500">
+                                Aucun produit en vedette disponible pour le moment.
+                            </div>
+                        )}
+
+                        <Pagination
+                            currentPage={meta.page}
+                            totalPages={meta.totalPage}
+                            onPageChange={handlePageChange}
+                            className="mt-8"
+                        />
+                    </>
+                )}
             </main>
         </div>
     );
 }
+

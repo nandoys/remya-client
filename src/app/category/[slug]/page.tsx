@@ -3,64 +3,79 @@
 import ProductCard from "@/components/product/ProductCard";
 import { useCart } from "@/lib/context/CartContext";
 import { ALL_PRODUCTS } from "@/lib/constants/products";
-import { CATEGORIES } from "@/lib/constants/categories";
 import { notFound, useParams } from "next/navigation";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import Image from "next/image";
+import { useCategories } from "@/lib/context/CategoryContext";
+
 
 export default function CategoryPage() {
     const params = useParams();
     const slug = params.slug as string;
     const { addToCart } = useCart();
+    const { categories, isLoading, error } = useCategories();
 
-    // Check if it's a subcategory (format: category-subcategory) or main category
-    // For this implementation we are assuming strict category ID match first.
-    // If MegaMenu passes /category/electronics/laptops, the slug will be 'electronics'.
-    // Wait, dynamic route is [slug]. So /category/electronics -> slug = electronics.
-    // /category/electronics/laptops -> This needs a nested route or [...slug].
-    // Let's check the MegaMenu links.
-    // MegaMenu links: /category/${category.id}/${sub.id} -> This is 2 segments.
-    // MegaMenu Main link: /category/${hoveredCategory.id} -> 1 segment.
-    // So [slug] will only catch the 1 segment case.
-    // We need [...slug] to catch both, OR create a folder structure.
-    // For now, based on instructions, I will assume we are handling the main category page /category/[slug].
-    // If the user wants subcategories, I would need to handle that.
-    // Let's verify MegaMenu structure again.
-    // It links to `/category/${category.id}/${sub.id}`.
-    // So we definitely need to handle subcategories. 
-    // The current task is "Implement Category Page". 
-    // I should probably make it `[...slug]` to be safe or just `[slug]` and handle subcategories later?
-    // Let's stick to `[slug]` for the main category first as per typical Next.js patterns, 
-    // but clearly the MegaMenu expects deeper nesting.
-    // Actually, I can use `slug` to match against CATEGORIES ids.
-    // If I use `[...slug]`, I can handle both.
+    if (isLoading) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-white">
+                <div className="flex flex-col items-center gap-4">
+                    <div className="w-12 h-12 border-4 border-grandmax-blue border-t-transparent rounded-full animate-spin"></div>
+                    <p className="text-gray-500 font-medium">Chargement de la catégorie...</p>
+                </div>
+            </div>
+        );
+    }
 
-    // Let's refine the plan: I will create `[slug]/page.tsx` which handles the top level.
-    // The user didn't explicitly ask for subcategory pages yet, but MegaMenu has links.
-    // I will implement `[slug]` which handles the single segment.
-    // If I receive a request for /category/electronics/laptops, Next.js will look for `[slug]/[subslug]`.
-    // I'll stick to `[slug]` for now as the user asked for "la page de categorie" (singular).
+    if (error) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-white">
+                <div className="text-center px-4">
+                    <h2 className="text-xl font-bold text-grandmax-red mb-2">Oups ! Une erreur est survenue</h2>
+                    <p className="text-gray-500 mb-6">{error}</p>
+                    <button
+                        onClick={() => window.location.reload()}
+                        className="bg-grandmax-blue text-white px-6 py-2 rounded-full font-bold hover:bg-blue-600 transition"
+                    >
+                        Réessayer
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
-    const category = CATEGORIES.find(c => c.id === slug);
+    const category = categories.find(c => c.slug === slug || c.id.toString() === slug);
 
     if (!category) {
         return notFound();
     }
 
-    const products = ALL_PRODUCTS.filter(p => p.category === slug);
+    // Improved product filtering
+    const products = ALL_PRODUCTS.filter(p => {
+        const pCat = p.category.toLowerCase();
+        const cLabel = category.label.toLowerCase();
+        const cSlug = category.slug.toLowerCase();
+
+        return pCat === slug || pCat === cSlug || cLabel.includes(pCat) || pCat.includes(cSlug);
+    });
 
     return (
         <div className="bg-white min-h-screen">
             {/* Hero Category */}
-            <div className="relative h-64 md:h-80 w-full overflow-hidden">
-                <Image
-                    src={category.image}
-                    alt={category.label}
-                    fill
-                    className="object-cover"
-                    priority
-                />
+            <div className="relative h-64 md:h-80 w-full overflow-hidden bg-gray-200">
+                {category.image ? (
+                    <Image
+                        src={category.image}
+                        alt={category.label}
+                        fill
+                        className="object-cover"
+                        priority
+                    />
+                ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400">
+                        Image non disponible
+                    </div>
+                )}
                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                     <div className="text-center text-white">
                         <h1 className="text-4xl md:text-5xl font-bold mb-4">{category.label}</h1>

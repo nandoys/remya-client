@@ -1,77 +1,3 @@
-export const FEATURED_PRODUCTS = [
-    {
-        id: 1,
-        title: "Lave-Linge Samsung Intelligent",
-        image: "https://grandmaxinfinity.com/wp-content/uploads/2023/12/lave-linge-samsung.jpg",
-        vendor: "Samsung Official",
-        price: 450000,
-        isFeatured: true,
-        category: "home",
-        subcategory: "kitchen",
-        sku: "SAM-LL-001",
-        supplierCode: "SUP-SAM-001"
-    },
-    {
-        id: 2,
-        title: "Guirlande lumineuse",
-        image: "https://grandmaxinfinity.com/wp-content/uploads/2023/12/guirlande.jpg",
-        vendor: "Deco Home",
-        price: 15000,
-        isFeatured: true,
-        category: "home",
-        subcategory: "decoration",
-        sku: "DEC-GL-002",
-        supplierCode: "SUP-DEC-002"
-    },
-    {
-        id: 3,
-        title: "Mac Book Air M2",
-        image: "https://grandmaxinfinity.com/wp-content/uploads/2023/12/macbook.jpg",
-        vendor: "Apple Store",
-        price: 950000,
-        isFeatured: true,
-        category: "electronics",
-        subcategory: "laptops",
-        sku: "APP-MB-003",
-        supplierCode: "SUP-APP-003"
-    },
-    {
-        id: 4,
-        title: "Pneu 195/15",
-        image: "https://grandmaxinfinity.com/wp-content/uploads/2023/12/pneu.jpg",
-        vendor: "Auto Parts",
-        price: 45000,
-        isFeatured: true,
-        category: "mechanic",
-        subcategory: "tires",
-        sku: "AUT-PN-004",
-        supplierCode: "SUP-AUT-004"
-    },
-    {
-        id: 5,
-        title: "Grand Max Pro Smartphone",
-        image: "https://grandmaxinfinity.com/wp-content/uploads/2023/12/phone.jpg",
-        vendor: "GrandMax Tech",
-        price: 120000,
-        isFeatured: true,
-        category: "electronics",
-        subcategory: "smartphones",
-        sku: "GRA-PH-005",
-        supplierCode: "SUP-GRA-005"
-    },
-    {
-        id: 6,
-        title: "Lampadaire Résidentiel",
-        image: "https://grandmaxinfinity.com/wp-content/uploads/2023/12/lamp.jpg",
-        vendor: "Lumina",
-        price: 35000,
-        isFeatured: true,
-        category: "home",
-        subcategory: "decoration",
-        sku: "LUM-LA-006",
-        supplierCode: "SUP-LUM-006"
-    }
-];
 
 export const PROMOTION_PRODUCTS = [
     {
@@ -279,7 +205,6 @@ export const BEST_SELLER_PRODUCTS = [
 ];
 
 export const ALL_PRODUCTS = [
-    ...FEATURED_PRODUCTS,
     ...PROMOTION_PRODUCTS,
     ...NEW_PRODUCTS,
     ...BEST_SELLER_PRODUCTS

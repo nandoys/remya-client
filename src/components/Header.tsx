@@ -15,27 +15,49 @@ export default function Header() {
     const router = useRouter();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
+    const [mounted, setMounted] = useState(false);
 
     // Helper to get link class
     const getLinkClass = (path: string) => {
-        const baseClass = "hover:text-grandmax-blue transition whitespace-nowrap";
-        return pathname === path ? `${baseClass} text-grandmax-blue` : baseClass;
+        const baseClass = "hover:text-grandmax-blue transition whitespace-nowrap px-1 py-2";
+        return pathname === path ? `${baseClass} text-grandmax-blue border-b-2 border-grandmax-blue` : baseClass;
     };
 
-    // Simple mobile detection
+    // Client-side initialization
     useEffect(() => {
-        const checkMobile = () => setIsMobile(window.innerWidth < 768);
+        setMounted(true);
+        const checkMobile = () => setIsMobile(window.innerWidth < 1024);
         checkMobile();
         window.addEventListener('resize', checkMobile);
         return () => window.removeEventListener('resize', checkMobile);
     }, []);
 
+    if (!mounted) {
+        return (
+            <header className="bg-white shadow-sm sticky top-0 z-50">
+                <div className="py-4">
+                    <div className="max-w-[1400px] mx-auto px-4 flex items-center justify-between">
+                        <div className="text-2xl font-black text-grandmax-dark tracking-tighter">
+                            GRAND<span className="text-grandmax-blue">MAX</span>
+                        </div>
+                        <div className="h-10 w-64 bg-gray-100 rounded-full animate-pulse hidden sm:block"></div>
+                        <div className="flex gap-4">
+                            <div className="h-10 w-10 bg-gray-100 rounded-full animate-pulse"></div>
+                            <div className="h-10 w-10 bg-gray-100 rounded-full animate-pulse"></div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+        );
+    }
+
     return (
         <header className="bg-white shadow-sm sticky top-0 z-50">
             {/* Mobile Mega Menu Overlay */}
-            {isMobile && <MegaMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} isMobile={true} />}
-            {/* Top Bar */}
-            <div className="border-b border-gray-100">
+            <MegaMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} isMobile={isMobile} />
+
+            {/* Top Bar - Hidden on Mobile */}
+            <div className="border-b border-gray-100 hidden md:block">
                 <div className="max-w-[1400px] mx-auto px-4 py-2 flex items-center justify-between text-xs text-gray-500">
                     <div className="flex items-center gap-4">
                         <span className="flex items-center gap-1"><MapPin size={14} /> Livraison à: Congo (Kinshasa)</span>
@@ -52,17 +74,28 @@ export default function Header() {
             </div>
 
             {/* Main Header */}
-            <div className="py-4">
-                <div className="max-w-[1400px] mx-auto px-4 flex items-center gap-8">
-                    {/* Logo */}
-                    <Link href="/" className="flex items-center gap-2">
-                        <div className="text-2xl font-black text-grandmax-dark tracking-tighter">
-                            GRAND<span className="text-grandmax-blue">MAX</span>
-                        </div>
-                    </Link>
+            <div className="py-2 md:py-4">
+                <div className="max-w-[1400px] mx-auto px-4 flex items-center justify-between gap-4 md:gap-8">
+                    {/* Mobile Menu & Logo Container */}
+                    <div className="flex items-center gap-3">
+                        {isMobile && (
+                            <button
+                                onClick={() => setIsMenuOpen(true)}
+                                className="p-1 hover:bg-gray-100 rounded-lg lg:hidden"
+                                aria-label="Menu"
+                            >
+                                <Menu size={24} className="text-grandmax-dark" />
+                            </button>
+                        )}
+                        <Link href="/" className="flex items-center gap-2">
+                            <div className="text-xl md:text-2xl font-black text-grandmax-dark tracking-tighter">
+                                GRAND<span className="text-grandmax-blue">MAX</span>
+                            </div>
+                        </Link>
+                    </div>
 
-                    {/* Search Bar */}
-                    <div className="flex-1 max-w-2xl relative">
+                    {/* Search Bar - Hidden on small mobile, visible on tablet/desktop */}
+                    <div className="flex-1 max-w-2xl relative hidden sm:block">
                         <form onSubmit={(e) => {
                             e.preventDefault();
                             const formData = new FormData(e.currentTarget);
@@ -74,26 +107,32 @@ export default function Header() {
                             <input
                                 type="text"
                                 name="q"
-                                placeholder="Rechercher un produit, une marque..."
-                                className="w-full pl-4 pr-12 py-2.5 bg-gray-100 border-none rounded-full outline-none focus:ring-2 focus:ring-grandmax-blue/20"
+                                placeholder="Rechercher un produit..."
+                                suppressHydrationWarning
+                                className="w-full pl-4 pr-12 py-2 md:py-2.5 bg-gray-100 border-none rounded-full outline-none focus:ring-2 focus:ring-grandmax-blue/20 text-sm"
                             />
-                            <button type="submit" className="absolute right-1 top-1 bottom-1 bg-grandmax-blue text-white rounded-full w-10 flex items-center justify-center hover:bg-blue-600 transition">
+                            <button type="submit" className="absolute right-1 top-1 bottom-1 bg-grandmax-blue text-white rounded-full w-8 md:w-10 flex items-center justify-center hover:bg-blue-600 transition">
                                 <Search size={18} />
                             </button>
                         </form>
                     </div>
 
                     {/* Actions */}
-                    <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-3 md:gap-6">
+                        {/* Mobile Search Icon */}
+                        <button className="sm:hidden p-1 hover:bg-gray-100 rounded-full" aria-label="Search">
+                            <Search size={22} className="text-gray-700" />
+                        </button>
+
                         {isAuthenticated ? (
                             <Link href="/account" className="flex items-center space-x-1 hover:text-grandmax-blue">
                                 <User size={20} />
-                                <span>Compte</span>
+                                <span className="hidden md:inline text-sm">Compte</span>
                             </Link>
                         ) : (
                             <Link href="/register" className="flex items-center space-x-1 hover:text-grandmax-blue">
                                 <User size={20} />
-                                <span>S'inscrire</span>
+                                <span className="hidden md:inline text-sm">S'inscrire</span>
                             </Link>
                         )}
 
@@ -106,30 +145,30 @@ export default function Header() {
                                     </span>
                                 )}
                             </div>
-                            <span className="text-xs font-medium mt-1">Panier</span>
+                            <span className="hidden md:inline text-xs font-medium mt-1">Panier</span>
                         </Link>
                     </div>
                 </div>
             </div>
 
-            {/* Navigation */}
-            <div className="bg-grandmax-dark text-white">
+            {/* Navigation - Scrollable on mobile/tablet, mega-menu on desktop */}
+            <div className="bg-grandmax-dark text-white overflow-hidden">
                 <div className="max-w-[1400px] mx-auto px-4">
-                    <div className="flex items-center gap-8 overflow-x-visible py-3 text-sm font-medium scrollbar-hide relative">
+                    <div className="flex items-center gap-4 md:gap-8 overflow-x-auto py-3 text-sm font-medium scrollbar-hide relative no-scrollbar">
                         <div
-                            className="group"
-                            onMouseEnter={() => !isMobile && setIsMenuOpen(true)}
-                            onMouseLeave={() => !isMobile && setIsMenuOpen(false)}
+                            className="hidden lg:block group"
                         >
-                            <div className="flex items-center gap-2 hover:text-grandmax-blue transition py-2">
+                            <div
+                                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                                className="flex items-center gap-2 hover:text-grandmax-blue transition py-2 cursor-pointer no-select"
+                            >
                                 <Menu size={20} />
                                 <span>Toutes les catégories</span>
                             </div>
-                            {/* Desktop Mega Menu Overlay */}
-                            <MegaMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} isMobile={false} />
                         </div>
+
                         <Link href="/" className={getLinkClass("/")}>Accueil</Link>
-                        <Link href="/products/featured" className={getLinkClass("/products/featured")}>Produits en Vedette</Link>
+                        <Link href="/products/featured" className={getLinkClass("/products/featured")}>Vedette</Link>
                         <Link href="/products/promotions" className={getLinkClass("/products/promotions")}>Promotions</Link>
                         <Link href="/products/new" className={getLinkClass("/products/new")}>Nouveautés</Link>
                         <Link href="/products/bestsellers" className={getLinkClass("/products/bestsellers")}>Meilleures Ventes</Link>
