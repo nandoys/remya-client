@@ -11,8 +11,12 @@ import { AuthProvider } from "@/lib/context/AuthContext";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "GrandMax Infinity | E-commerce",
-  description: "Modern E-commerce shopping experience",
+  title: "GrandMax Infinity | Une vision infinie du commerce",
+  description: "Leader en E-commerce des produits de qualité.",
+  keywords: ["GrandMax", "GrandMax Infinity", "E-commerce", "Produits de qualité"],
+  icons: {
+    icon: "/favicon.ico",
+  }
 };
 
 export default function RootLayout({

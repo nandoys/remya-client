@@ -22,7 +22,7 @@ export default function FeaturedProductsPage() {
         setIsLoading(true);
         setError(null);
         try {
-            const response = await getFeaturedProducts(page);
+            const response = await getFeaturedProducts(page, 8);
             setProducts(response.data);
             setMeta(response.meta);
         } catch (err) {
