@@ -155,10 +155,6 @@ export default function RegisterPage() {
                             </div>
                         </div>
 
-                        <div className="text-xs text-gray-500 italic text-center">
-                            Protégé par reCAPTCHA v3
-                        </div>
-
                         <div>
                             <button
                                 type="submit"

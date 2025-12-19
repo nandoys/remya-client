@@ -34,8 +34,9 @@ const getProduct = (slug: string): Product => {
     };
 };
 
-export default function ProductPage({ params }: { params: { slug: string } }) {
-    const product = getProduct(params.slug);
+export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+    const { slug } = await params;
+    const product = getProduct(slug);
 
     return (
         <>

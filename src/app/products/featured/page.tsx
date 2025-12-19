@@ -62,9 +62,10 @@ export default function FeaturedProductsPage() {
                 </div>
 
                 {isLoading ? (
-                    <div className="flex flex-col items-center justify-center py-20">
-                        <Loader2 className="w-10 h-10 text-grandmax-blue animate-spin mb-4" />
-                        <p className="text-gray-500 font-medium">Chargement des produits...</p>
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        {[...Array(8)].map((_, i) => (
+                            <div key={i} className="bg-gray-100 rounded-lg animate-pulse aspect-[3/4]"></div>
+                        ))}
                     </div>
                 ) : error ? (
                     <div className="text-center py-20">

@@ -40,8 +40,10 @@ export default function FeaturedSection() {
                 </div>
 
                 {isLoading ? (
-                    <div className="flex justify-center py-20">
-                        <Loader2 className="w-8 h-8 text-grandmax-blue animate-spin" />
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        {[...Array(6)].map((_, i) => (
+                            <div key={i} className="bg-gray-100 rounded-lg animate-pulse aspect-[3/4]"></div>
+                        ))}
                     </div>
                 ) : (
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">

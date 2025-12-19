@@ -1,13 +1,59 @@
 "use client";
 
 import ProductCard from "@/components/product/ProductCard";
-import { useCart } from "@/lib/context/CartContext";
-import { NEW_PRODUCTS } from "@/lib/constants/products";
+import Pagination from "@/components/ui/Pagination";
+import { getNewProducts } from "@/lib/api";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { useEffect, useState } from "react";
+
+interface Product {
+    id: number;
+    name: string;
+    slug: string;
+    image: string | null;
+    price: string;
+    regularPrice: string;
+    salePrice: string;
+    vendor: {
+        id: number;
+        name: string;
+    };
+}
+
+interface Meta {
+    page: number;
+    perPage: number;
+    total: number;
+    totalPage: number;
+}
 
 export default function NewProductsPage() {
-    const { addToCart } = useCart();
+    const [products, setProducts] = useState<Product[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [meta, setMeta] = useState<Meta>({ page: 1, perPage: 20, total: 0, totalPage: 0 });
+
+    useEffect(() => {
+        async function fetchProducts() {
+            setLoading(true);
+            try {
+                const { data, meta: apiMeta } = await getNewProducts(currentPage);
+                setProducts(data);
+                setMeta(apiMeta);
+            } catch (error) {
+                console.error("Error fetching products:", error);
+            } finally {
+                setLoading(false);
+            }
+        }
+        fetchProducts();
+    }, [currentPage]);
+
+    const handlePageChange = (page: number) => {
+        setCurrentPage(page);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    };
 
     return (
         <div className="bg-white min-h-screen">
@@ -21,31 +67,54 @@ export default function NewProductsPage() {
             </div>
 
             <main className="max-w-[1400px] mx-auto px-4 py-8">
-                <div className="flex items-end justify-between mb-8">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
                     <div>
                         <h1 className="text-3xl font-bold text-grandmax-dark mb-2">Nouveautés</h1>
                         <p className="text-gray-500">Découvrez les derniers produits ajoutés à notre catalogue.</p>
                     </div>
-                </div>
-
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                    {NEW_PRODUCTS.map((product) => (
-                        <ProductCard
-                            key={product.id}
-                            id={product.id}
-                            title={product.title}
-                            image={product.image}
-                            vendor={product.vendor}
-                            price={product.price}
-                            onAddToCart={() => addToCart(product)}
-                        />
-                    ))}
-                    {NEW_PRODUCTS.length === 0 && (
-                        <div className="col-span-full py-20 text-center">
-                            <p className="text-gray-500 text-lg">Aucune nouveauté pour le moment.</p>
-                        </div>
+                    {!loading && meta.total > 0 && (
+                        <p className="text-sm text-gray-500">
+                            {meta.total} produit{meta.total > 1 ? "s" : ""} trouvé{meta.total > 1 ? "s" : ""}
+                        </p>
                     )}
                 </div>
+
+                {loading ? (
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        {[...Array(8)].map((_, i) => (
+                            <div key={i} className="bg-gray-100 rounded-lg animate-pulse aspect-[3/4]"></div>
+                        ))}
+                    </div>
+                ) : (
+                    <>
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                            {products.map((product) => (
+                                <ProductCard
+                                    key={product.id}
+                                    id={product.slug}
+                                    title={product.name}
+                                    image={product.image || "https://via.placeholder.com/300x300?text=No+Image"}
+                                    vendor={product.vendor?.name || "Vendeur"}
+                                    price={parseFloat(product.regularPrice) || parseFloat(product.price) || 0}
+                                    salePrice={product.salePrice ? parseFloat(product.salePrice) : undefined}
+                                />
+                            ))}
+                            {products.length === 0 && (
+                                <div className="col-span-full py-20 text-center">
+                                    <p className="text-gray-500 text-lg">Aucune nouveauté pour le moment.</p>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Pagination */}
+                        <Pagination
+                            currentPage={currentPage}
+                            totalPages={meta.totalPage}
+                            onPageChange={handlePageChange}
+                            className="mt-12"
+                        />
+                    </>
+                )}
             </main>
         </div>
     );

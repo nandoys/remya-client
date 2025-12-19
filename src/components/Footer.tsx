@@ -9,7 +9,7 @@ export default function Footer() {
                 <div>
                     <Link href="/" className="inline-block mb-6">
                         <div className="text-3xl font-black text-white tracking-tighter">
-                            GRAND<span className="text-grandmax-blue">MAX</span>
+                            GRAND<span className="text-grandmax-blue">MAX</span><span className="text-grandmax-blue ml-1">∞</span>
                         </div>
                     </Link>
 

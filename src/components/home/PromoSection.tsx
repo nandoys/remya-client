@@ -1,104 +1,76 @@
 "use client";
 
 import ProductCard from "../product/ProductCard";
-import { useCart } from "@/lib/context/CartContext";
-import { useRegion } from "@/lib/context/RegionContext";
-import { VENDOR_LOCATIONS } from "@/lib/shipping";
+import { getOnSaleProducts } from "@/lib/api";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
-const PROMO_PRODUCTS = [
-    {
-        id: 11, // Unique IDs vs Featured
-        title: "iPhone 13 Pro Max",
-        image: "/placeholder.jpg",
-        vendor: "Apple Store",
-        price: 850000,
-        salePrice: 750000,
-    },
-    {
-        id: 12,
-        title: "Samsung Galaxy S23",
-        image: "/placeholder.jpg",
-        vendor: "Samsung Official",
-        price: 650000,
-        salePrice: 580000,
-    },
-    {
-        id: 13,
-        title: "Smart TV LG 55\"",
-        image: "/placeholder.jpg",
-        vendor: "Samsung Official", // Changed to match existing mock vendor
-        price: 450000,
-        salePrice: 399000,
-    },
-    {
-        id: 14,
-        title: "Casque Sony WH-1000XM5",
-        image: "/placeholder.jpg",
-        vendor: "GrandMax Tech", // Changed to match existing mock vendor
-        price: 250000,
-        salePrice: 210000,
-    },
-    {
-        id: 15,
-        title: "Console PS5 Digital",
-        image: "/placeholder.jpg",
-        vendor: "GrandMax Tech",
-        price: 400000,
-        salePrice: 350000,
-    },
-    {
-        id: 16,
-        title: "Apple Watch Series 8",
-        image: "/placeholder.jpg",
-        vendor: "Apple Store",
-        price: 300000,
-        salePrice: 275000,
-    }
-];
+interface Product {
+    id: number;
+    name: string;
+    slug: string;
+    image: string;
+    price: string;
+    regularPrice: string;
+    salePrice: string;
+    vendor: {
+        id: number;
+        name: string;
+    };
+}
 
 export default function PromoSection() {
-    const { addToCart } = useCart();
-    const { region } = useRegion();
+    const [products, setProducts] = useState<Product[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
 
-    const filteredProducts = PROMO_PRODUCTS.filter(product => {
-        const vendorInfo = VENDOR_LOCATIONS[product.vendor];
-        const vendorCountry = vendorInfo?.country || "CG";
-
-        if (region === "CA") {
-            return vendorCountry === "CA";
-        } else {
-            return vendorCountry !== "CA";
+    useEffect(() => {
+        async function fetchProducts() {
+            try {
+                const { data } = await getOnSaleProducts(1, 6);
+                setProducts(data);
+            } catch (error) {
+                console.error("Error fetching promo products:", error);
+            } finally {
+                setIsLoading(false);
+            }
         }
-    });
+        fetchProducts();
+    }, []);
 
     return (
         <section className="py-12 bg-gray-50">
             <div className="max-w-[1400px] mx-auto px-4">
                 <div className="flex items-center justify-between mb-8">
                     <h2 className="text-2xl font-bold border-l-4 border-grandmax-red pl-4 text-grandmax-dark">
-                        Produits en Promotion {region === "CA" && "(Canada)"}
+                        Produits en Promotion
                     </h2>
                     <Link href="/products/promotions" className="text-grandmax-blue hover:underline font-medium text-sm">Voir tout</Link>
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
-                    {filteredProducts.map((product) => (
-                        <ProductCard
-                            key={product.id}
-                            id={product.id}
-                            title={product.title}
-                            image={product.image}
-                            vendor={product.vendor}
-                            price={product.price}
-                            salePrice={product.salePrice}
-                            onAddToCart={() => addToCart(product)}
-                        />
-                    ))}
-                    {filteredProducts.length === 0 && (
-                        <p className="col-span-full text-center text-gray-500 py-8">Aucun produit en promotion pour votre région.</p>
-                    )}
-                </div>
+                {isLoading ? (
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+                        {[...Array(6)].map((_, i) => (
+                            <div key={i} className="bg-gray-100 rounded-lg animate-pulse aspect-[3/4]"></div>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+                        {products.map((product) => (
+                            <ProductCard
+                                key={product.id}
+                                id={product.slug}
+                                title={product.name}
+                                image={product.image}
+                                vendor={product.vendor?.name || "Vendeur"}
+                                price={parseFloat(product.regularPrice)}
+                                salePrice={parseFloat(product.salePrice)}
+                            />
+                        ))}
+                        {products.length === 0 && (
+                            <p className="col-span-full text-center text-gray-500 py-8">Aucun produit en promotion pour le moment.</p>
+                        )}
+                    </div>
+                )}
             </div>
         </section>
     );

@@ -38,7 +38,7 @@ export default function Header() {
                 <div className="py-4">
                     <div className="max-w-[1400px] mx-auto px-4 flex items-center justify-between">
                         <div className="text-2xl font-black text-grandmax-dark tracking-tighter">
-                            GRAND<span className="text-grandmax-blue">MAX</span>
+                            GRAND<span className="text-grandmax-blue">MAX</span><span className="text-xs text-gray-500 ml-1">∞</span>
                         </div>
                         <div className="h-10 w-64 bg-gray-100 rounded-full animate-pulse hidden sm:block"></div>
                         <div className="flex gap-4">
@@ -89,7 +89,7 @@ export default function Header() {
                         )}
                         <Link href="/" className="flex items-center gap-2">
                             <div className="text-xl md:text-2xl font-black text-grandmax-dark tracking-tighter">
-                                GRAND<span className="text-grandmax-blue">MAX</span>
+                                GRAND<span className="text-grandmax-blue">MAX</span><span className="text-grandmax-blue ml-1">∞</span>
                             </div>
                         </Link>
                     </div>
