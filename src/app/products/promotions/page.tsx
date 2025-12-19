@@ -6,27 +6,10 @@ import { getOnSaleProducts } from "@/lib/api";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Product } from "@/types/product";
+import { Meta } from "@/types/common";
 
-interface Product {
-    id: number;
-    name: string;
-    slug: string;
-    image: string;
-    price: string;
-    regularPrice: string;
-    salePrice: string;
-    vendor: {
-        id: number;
-        name: string;
-    };
-}
 
-interface Meta {
-    page: number;
-    perPage: number;
-    total: number;
-    totalPage: number;
-}
 
 export default function PromotionsPage() {
     const [products, setProducts] = useState<Product[]>([]);
@@ -38,9 +21,9 @@ export default function PromotionsPage() {
         async function fetchProducts() {
             setLoading(true);
             try {
-                const { data, meta: apiMeta } = await getOnSaleProducts(currentPage);
-                setProducts(data);
-                setMeta(apiMeta);
+                const { data } = await getOnSaleProducts(currentPage);
+                setProducts(data.products);
+                setMeta(data.meta);
             } catch (error) {
                 console.error("Error fetching products:", error);
             } finally {
@@ -92,11 +75,11 @@ export default function PromotionsPage() {
                                 <ProductCard
                                     key={product.id}
                                     id={product.slug}
-                                    title={product.name}
+                                    name={product.name}
                                     image={product.image}
                                     vendor={product.vendor?.name || "Vendeur"}
-                                    price={parseFloat(product.regularPrice)}
-                                    salePrice={parseFloat(product.salePrice)}
+                                    price={parseFloat(String(product.price))}
+                                    salePrice={product.salePrice ? parseFloat(String(product.salePrice)) : undefined}
                                 />
                             ))}
                             {products.length === 0 && (

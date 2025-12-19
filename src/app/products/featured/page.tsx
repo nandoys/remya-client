@@ -9,12 +9,13 @@ import { getFeaturedProducts } from "@/lib/api";
 import Pagination from "@/components/ui/Pagination";
 import Link from "next/link";
 import { ChevronRight, Loader2 } from "lucide-react";
+import { Meta } from "@/types/common";
 
 export default function FeaturedProductsPage() {
     const { addToCart } = useCart();
     const { region } = useRegion();
     const [products, setProducts] = useState<any[]>([]);
-    const [meta, setMeta] = useState<any>({ page: 1, totalPage: 0 });
+    const [meta, setMeta] = useState<Meta>({ page: 1, perPage: 8, total: 0, totalPage: 0 });
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -23,8 +24,8 @@ export default function FeaturedProductsPage() {
         setError(null);
         try {
             const response = await getFeaturedProducts(page, 8);
-            setProducts(response.data);
-            setMeta(response.meta);
+            setProducts(response.data.products);
+            setMeta(response.data.meta);
         } catch (err) {
             setError("Impossible de charger les produits en vedette.");
             console.error(err);
@@ -84,7 +85,7 @@ export default function FeaturedProductsPage() {
                                 <ProductCard
                                     key={product.id}
                                     id={product.id}
-                                    title={product.name}
+                                    name={product.name}
                                     image={product.image || "/placeholder.jpg"}
                                     vendor={product.vendor?.name || "Boutique Officielle"}
                                     price={parseFloat(product.price) || 0}

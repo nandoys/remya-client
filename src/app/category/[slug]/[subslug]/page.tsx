@@ -117,7 +117,7 @@ export default function SubCategoryPage() {
                         <ProductCard
                             key={product.id}
                             id={product.id}
-                            title={product.title}
+                            name={product.name}
                             image={product.image}
                             vendor={product.vendor}
                             price={product.price}

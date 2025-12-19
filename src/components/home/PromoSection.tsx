@@ -2,22 +2,10 @@
 
 import ProductCard from "../product/ProductCard";
 import { getOnSaleProducts } from "@/lib/api";
+import { Product } from "@/types/product";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-interface Product {
-    id: number;
-    name: string;
-    slug: string;
-    image: string;
-    price: string;
-    regularPrice: string;
-    salePrice: string;
-    vendor: {
-        id: number;
-        name: string;
-    };
-}
 
 export default function PromoSection() {
     const [products, setProducts] = useState<Product[]>([]);
@@ -27,7 +15,7 @@ export default function PromoSection() {
         async function fetchProducts() {
             try {
                 const { data } = await getOnSaleProducts(1, 6);
-                setProducts(data);
+                setProducts(data.products);
             } catch (error) {
                 console.error("Error fetching promo products:", error);
             } finally {
@@ -59,11 +47,11 @@ export default function PromoSection() {
                             <ProductCard
                                 key={product.id}
                                 id={product.slug}
-                                title={product.name}
+                                name={product.name}
                                 image={product.image}
                                 vendor={product.vendor?.name || "Vendeur"}
-                                price={parseFloat(product.regularPrice)}
-                                salePrice={parseFloat(product.salePrice)}
+                                price={parseFloat(String(product.price))}
+                                salePrice={product.salePrice ? parseFloat(String(product.salePrice)) : undefined}
                             />
                         ))}
                         {products.length === 0 && (

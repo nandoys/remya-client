@@ -7,19 +7,19 @@ import { useCart } from "@/lib/context/CartContext";
 import { useRegion } from "@/lib/context/RegionContext";
 import { getFeaturedProducts } from "@/lib/api";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { Product } from "@/types/product";
 
 export default function FeaturedSection() {
     const { addToCart } = useCart();
     const { region } = useRegion();
-    const [products, setProducts] = useState<any[]>([]);
+    const [products, setProducts] = useState<Product[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         const fetchProducts = async () => {
             try {
                 const response = await getFeaturedProducts(1, 6);
-                setProducts(response.data);
+                setProducts(response.data.products);
             } catch (err) {
                 console.error("Error in FeaturedSection:", err);
             } finally {
@@ -51,16 +51,16 @@ export default function FeaturedSection() {
                             <ProductCard
                                 key={product.id}
                                 id={product.id}
-                                title={product.name}
+                                name={product.name}
                                 image={product.image || "/placeholder.jpg"}
                                 vendor={product.vendor?.name || "Boutique Officielle"}
-                                price={parseFloat(product.price) || 0}
-                                salePrice={parseFloat(product.salePrice) || undefined}
+                                price={parseFloat(String(product.price)) || 0}
+                                salePrice={parseFloat(String(product.salePrice)) || undefined}
                                 onAddToCart={() => addToCart({
                                     id: product.id,
                                     title: product.name,
                                     image: product.image || "/placeholder.jpg",
-                                    price: parseFloat(product.price) || 0,
+                                    price: parseFloat(String(product.price)) || 0,
                                     vendor: product.vendor?.name || "Boutique Officielle"
                                 })}
                             />

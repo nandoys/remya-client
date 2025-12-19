@@ -18,7 +18,7 @@ function SearchResults() {
     const filteredProducts = ALL_PRODUCTS.filter((product) => {
         if (!normalizedQuery) return false;
 
-        const matchesTitle = product.title.toLowerCase().includes(normalizedQuery);
+        const matchesTitle = product.name.toLowerCase().includes(normalizedQuery);
         const matchesVendor = product.vendor.toLowerCase().includes(normalizedQuery);
         // Add safeguard for sku/supplierCode in case data is missing during dev
         const matchesSku = product.sku ? product.sku.toLowerCase().includes(normalizedQuery) : false;
@@ -50,7 +50,7 @@ function SearchResults() {
                         <ProductCard
                             key={product.id}
                             id={product.id}
-                            title={product.title}
+                            name={product.name}
                             image={product.image}
                             vendor={product.vendor}
                             price={product.price}

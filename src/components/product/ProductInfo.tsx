@@ -16,10 +16,10 @@ export default function ProductInfo({ product }: ProductInfoProps) {
     const handleAddToCart = () => {
         addToCart({
             id: product.id,
-            title: product.title,
+            title: product.name,
             price: product.salePrice || product.price,
             image: product.images[0],
-            vendor: product.vendor,
+            vendor: product.vendor.name,
             quantity: quantity // Assuming CartContext supports quantity in addToCart
         });
     };
@@ -32,8 +32,8 @@ export default function ProductInfo({ product }: ProductInfoProps) {
         <div className="flex flex-col gap-6">
             {/* Header */}
             <div>
-                <p className="text-sm text-grandmax-blue font-medium mb-1">{product.vendor}</p>
-                <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">{product.title}</h1>
+                <p className="text-sm text-grandmax-blue font-medium mb-1">{product.vendor.name}</p>
+                <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">{product.name}</h1>
 
                 <div className="flex items-center gap-4">
                     <div className="flex items-center gap-1">

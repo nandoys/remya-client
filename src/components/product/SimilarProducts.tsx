@@ -6,21 +6,21 @@ import { useCart } from "@/lib/context/CartContext";
 const SIMILAR_PRODUCTS = [
     {
         id: 101,
-        title: "Dell XPS 15",
+        name: "Dell XPS 15",
         image: "https://images.unsplash.com/photo-1593642632823-8f78536788c6?auto=format&fit=crop&q=80&w=300",
         vendor: "Dell Official",
         price: 2800,
     },
     {
         id: 102,
-        title: "HP Spectre x360",
+        name: "HP Spectre x360",
         image: "https://images.unsplash.com/photo-1544731612-de7f96afe55f?auto=format&fit=crop&q=80&w=300",
         vendor: "HP Store",
         price: 1950,
     },
     {
         id: 103,
-        title: "Asus ROG Zephyrus",
+        name: "Asus ROG Zephyrus",
         image: "https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&q=80&w=300",
         vendor: "Asus Gaming",
         price: 2200,
@@ -28,7 +28,7 @@ const SIMILAR_PRODUCTS = [
     },
     {
         id: 104,
-        title: "Lenovo ThinkPad X1",
+        name: "Lenovo ThinkPad X1",
         image: "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&q=80&w=300",
         vendor: "Lenovo",
         price: 1800,
@@ -46,15 +46,15 @@ export default function SimilarProducts() {
                     <ProductCard
                         key={product.id}
                         id={product.id}
-                        title={product.title}
+                        name={product.name}
                         image={product.image}
                         vendor={product.vendor}
                         price={product.price}
                         salePrice={product.salePrice}
-                        onAddToCart={() => addToCart({ ...product, quantity: 1, image: product.image })}
+                        onAddToCart={() => addToCart({ ...product, title: product.name, quantity: 1, image: product.image })}
                     />
                 ))}
-            </div>
+            </div>  
         </section>
     );
 }

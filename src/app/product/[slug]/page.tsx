@@ -9,15 +9,19 @@ import { ChevronRight } from "lucide-react";
 const getProduct = (slug: string): Product => {
     return {
         id: "1",
-        title: "MacBook Pro M3 Max 16-inch - Space Black",
+        name: "MacBook Pro M3 Max 16-inch - Space Black",
         slug: slug,
         description: "Le nouveau MacBook Pro avec M3 Max. Une puissance monstrueuse pour les workflows les plus exigeants. Écran Liquid Retina XDR époustouflant. Jusqu'à 22 heures d'autonomie. C'est l'ordinateur portable pro ultime.",
         price: 3499,
         salePrice: 3299,
         rating: 4.8,
         reviewCount: 124,
-        vendor: "Apple",
+        vendor: {
+            name: "Apple",
+            slug: "apple"
+        },
         stock: 15,
+        image: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&q=80&w=1000",
         images: [
             "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&q=80&w=1000",
             "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&q=80&w=1000",
@@ -48,13 +52,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                         <ChevronRight size={14} />
                         <Link href="/category/electronics" className="hover:text-grandmax-blue">Électronique</Link>
                         <ChevronRight size={14} />
-                        <span className="text-gray-900 font-medium truncate">{product.title}</span>
+                        <span className="text-gray-900 font-medium truncate">{product.name}</span>
                     </div>
                 </div>
 
                 <main className="max-w-[1400px] mx-auto px-4 py-8">
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
-                        <ProductGallery images={product.images} title={product.title} />
+                        <ProductGallery images={product.images} title={product.name} />
                         <ProductInfo product={product} />
                     </div>
 

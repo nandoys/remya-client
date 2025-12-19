@@ -1,8 +1,8 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Category } from '@/lib/constants/categories';
 import { getCategories } from '@/lib/api';
+import { Category } from '@/types/product';
 
 interface CategoryContextType {
     categories: Category[];
@@ -22,8 +22,8 @@ export function CategoryProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(true);
         setError(null);
         try {
-            const data = await getCategories();
-            setCategories(data);
+            const categories = await getCategories();
+            setCategories(categories.data);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed to fetch categories');
         } finally {

@@ -3,9 +3,9 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Category } from '@/lib/constants/categories'; // Assume this file exists
 import { X, ChevronRight, Menu } from 'lucide-react';
 import { useCategories } from '@/lib/context/CategoryContext';
+import { Category } from '@/types/product';
 
 interface MegaMenuProps {
     isOpen: boolean;
