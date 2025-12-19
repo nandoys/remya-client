@@ -1,10 +1,10 @@
 import { Category } from "./constants/categories";
 
-const API_BASE_URL = "https://grandmaxinfinity.com/wp-json/gmi/v1";
+const API_BASE_URL = "https://grandmaxinfinity.com/wp-json/gmi/v1/marketplace";
 
 export async function getCategories(): Promise<Category[]> {
     try {
-        const response = await fetch(`${API_BASE_URL}/suppliers/products/categories?with_subcategories=true`, {
+        const response = await fetch(`${API_BASE_URL}/products/categories?with_subcategories=true`, {
             next: { revalidate: 3600 } // Cache for 1 hour
         });
 
@@ -21,7 +21,7 @@ export async function getCategories(): Promise<Category[]> {
 
 export async function getFeaturedProducts(page: number = 1, perPage: number = 20): Promise<{ data: any[], meta: any }> {
     try {
-        const response = await fetch(`${API_BASE_URL}/suppliers/products/featured?page=${page}&per_page=${perPage}`, {
+        const response = await fetch(`${API_BASE_URL}/products/featured?page=${page}&per_page=${perPage}`, {
             next: { revalidate: 3600 } // Cache for 1 hour
         });
 
@@ -38,7 +38,7 @@ export async function getFeaturedProducts(page: number = 1, perPage: number = 20
 
 export async function getOnSaleProducts(page: number = 1, perPage: number = 20): Promise<{ data: any[], meta: any }> {
     try {
-        const response = await fetch(`${API_BASE_URL}/suppliers/products/on-sale?page=${page}&per_page=${perPage}`, {
+        const response = await fetch(`${API_BASE_URL}/products/on-sale?page=${page}&per_page=${perPage}`, {
             next: { revalidate: 3600 } // Cache for 1 hour
         });
 
@@ -55,7 +55,7 @@ export async function getOnSaleProducts(page: number = 1, perPage: number = 20):
 
 export async function getNewProducts(page: number = 1, perPage: number = 20): Promise<{ data: any[], meta: any }> {
     try {
-        const response = await fetch(`${API_BASE_URL}/suppliers/products/new?page=${page}&per_page=${perPage}`, {
+        const response = await fetch(`${API_BASE_URL}/products/new?page=${page}&per_page=${perPage}`, {
             next: { revalidate: 3600 } // Cache for 1 hour
         });
 
@@ -72,7 +72,7 @@ export async function getNewProducts(page: number = 1, perPage: number = 20): Pr
 
 export async function getBestSellerProducts(page: number = 1, perPage: number = 20): Promise<{ data: any[], meta: any }> {
     try {
-        const response = await fetch(`${API_BASE_URL}/suppliers/products/best-sellers?page=${page}&per_page=${perPage}`, {
+        const response = await fetch(`${API_BASE_URL}/products/best-sellers?page=${page}&per_page=${perPage}`, {
             next: { revalidate: 3600 } // Cache for 1 hour
         });
 
