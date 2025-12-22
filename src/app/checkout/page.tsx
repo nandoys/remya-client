@@ -204,6 +204,7 @@ function CheckoutContent() {
             if (!result.success) {
                 setRegistrationError(result.error || "Erreur lors de l'inscription.");
                 setIsRegistering(false);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
                 return;
             }
         }

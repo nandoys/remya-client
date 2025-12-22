@@ -55,6 +55,7 @@ export default function RegisterPage() {
         // Basic Validation
         if (!formData.firstName || !formData.lastName || !formData.email || !formData.phone || !formData.password) {
             setError("Veuillez remplir tous les champs obligatoires.");
+            window.scrollTo({ top: 0, behavior: 'smooth' });
             setIsLoading(false);
             return;
         }
@@ -65,6 +66,7 @@ export default function RegisterPage() {
             router.push('/');
         } else {
             setError(result.error || "Erreur lors de l'inscription. Veuillez réessayer.");
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
         setIsLoading(false);
     };

@@ -12,6 +12,16 @@ export interface User {
     email: string;
     phone: string;
     profileType: ProfileType;
+    subscription?: {
+        expiresAt: string;
+        active: boolean;
+    };
+    permission?: {
+        canPurchase: boolean;
+        canTrackOrders: boolean;
+        receiveNotifications: boolean;
+    };
+    role?: string;
 }
 
 export interface RegisterResult {
@@ -47,11 +57,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 if (response.success) {
                     const freshUser: User = {
                         id: response.data.id.toString(),
-                        firstName: response.data.first_name,
-                        lastName: response.data.last_name,
+                        firstName: response.data.firstName,
+                        lastName: response.data.lastName,
                         email: response.data.email,
                         phone: response.data.phone,
-                        profileType: response.data.profile_type
+                        profileType: response.data.profile.key,
+                        subscription: response.data.subscription,
+                        permission: response.data.permission,
+                        role: response.data.role
                     };
                     setUser(freshUser);
                     localStorage.setItem("grandmax_user", JSON.stringify(freshUser));
@@ -83,11 +96,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (meResponse.success) {
                 const userData: User = {
                     id: meResponse.data.id.toString(),
-                    firstName: meResponse.data.first_name,
-                    lastName: meResponse.data.last_name,
+                    firstName: meResponse.data.firstName,
+                    lastName: meResponse.data.lastName,
                     email: meResponse.data.email,
                     phone: meResponse.data.phone,
-                    profileType: meResponse.data.profile_type
+                    profileType: meResponse.data.profile.key,
+                    subscription: meResponse.data.subscription,
+                    permission: meResponse.data.permission,
+                    role: meResponse.data.role
                 };
                 setUser(userData);
                 localStorage.setItem("grandmax_user", JSON.stringify(userData));

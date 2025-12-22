@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/context/AuthContext";
 import { useRouter } from "next/navigation";
 import {
-    Package, Shield, User, CreditCard, MapPin, Clock, LogOut, Crown, CheckCircle
+    Package, Shield, User, CreditCard, MapPin, Clock, LogOut, Crown, CheckCircle, X
 } from "lucide-react";
 import Link from "next/link";
 import { useOrder } from "@/lib/context/OrderContext"; // MOCK for order tracking
@@ -113,8 +113,12 @@ export default function AccountPage() {
 
                         {/* Current Plan Card */}
                         <div className="bg-white border rounded-lg p-6 shadow-sm mb-6 relative overflow-hidden">
-                            <div className="absolute top-0 right-0 bg-green-100 text-green-800 text-xs font-bold px-3 py-1 rounded-bl-lg flex items-center gap-1">
-                                <CheckCircle size={12} /> ACTIF
+                            <div className={`absolute top-0 right-0 ${user?.subscription?.active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'} text-xs font-bold px-3 py-1 rounded-bl-lg flex items-center gap-1`}>
+                                {user?.subscription?.active ? (
+                                    <><CheckCircle size={12} /> ACTIF</>
+                                ) : (
+                                    <><X size={12} /> INACTIF</>
+                                )}
                             </div>
                             <div className="flex items-center gap-4 mb-6">
                                 <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center text-grandmax-blue">
@@ -122,16 +126,29 @@ export default function AccountPage() {
                                 </div>
                                 <div>
                                     <h3 className="text-xl font-bold text-gray-900">Carte {profileTypes.find(p => p.key === user?.profileType)?.label || user?.profileType}</h3>
-                                    <p className="text-sm text-gray-500">Renouvellement le {new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toLocaleDateString()}</p>
+                                    <p className="text-sm text-gray-500">
+                                        {user?.subscription?.expiresAt
+                                            ? `Expire le ${new Date(user.subscription.expiresAt).toLocaleDateString()}`
+                                            : 'Aucune expiration définie'}
+                                    </p>
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t pt-6">
-                                <p className="font-bold text-gray-900">Actif</p>
-                            </div>
-                            <div>
-                                <p className="text-sm font-medium text-gray-500 mb-1">Date d'expiration</p>
-                                <p className="font-bold text-gray-900">{new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toLocaleDateString()}</p>
+                                <div>
+                                    <p className="text-sm font-medium text-gray-500 mb-1">Statut</p>
+                                    <p className={`font-bold ${user?.subscription?.active ? 'text-green-600' : 'text-red-600'}`}>
+                                        {user?.subscription?.active ? 'Abonnement Actif' : 'Abonnement Expiré'}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-sm font-medium text-gray-500 mb-1">Date d'expiration</p>
+                                    <p className="font-bold text-gray-900">
+                                        {user?.subscription?.expiresAt
+                                            ? new Date(user.subscription.expiresAt).toLocaleDateString()
+                                            : '--'}
+                                    </p>
+                                </div>
                             </div>
                         </div>
 

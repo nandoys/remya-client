@@ -11,6 +11,7 @@ export default function LoginPage() {
     const { login, isAuthenticated } = useAuth();
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
     const [formData, setFormData] = useState({
         email: "",
         password: ""
@@ -26,17 +27,19 @@ export default function LoginPage() {
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
+        if (error) setError(null);
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
+        setError(null);
 
         const success = await login(formData.email, formData.password);
         if (success) {
             router.push('/account'); // Redirect to dashboard
         } else {
-            alert("Email ou mot de passe incorrect.");
+            setError("Email ou mot de passe incorrect.");
         }
         setIsLoading(false);
     };
@@ -58,6 +61,11 @@ export default function LoginPage() {
             <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
                 <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
                     <form className="space-y-6" onSubmit={handleSubmit}>
+                        {error && (
+                            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded relative text-sm" role="alert">
+                                <span className="block sm:inline">{error}</span>
+                            </div>
+                        )}
                         <div>
                             <label className="block text-sm font-medium text-gray-700">Adresse Email</label>
                             <div className="mt-1 relative rounded-md shadow-sm">
