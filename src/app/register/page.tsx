@@ -4,12 +4,13 @@ import { useState, useEffect } from "react";
 import { useAuth, ProfileType } from "@/lib/context/AuthContext";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, User } from "lucide-react";
+import { ArrowRight, User, AlertCircle, X } from "lucide-react";
 
 export default function RegisterPage() {
     const { register, isAuthenticated } = useAuth();
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     // Form State
     const [formData, setFormData] = useState({
@@ -31,28 +32,31 @@ export default function RegisterPage() {
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
+        // Clear error when user starts typing
+        if (error) setError(null);
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
+        setError(null);
 
         // Simulate Recaptcha V3 Check
         console.log("Validating Recaptcha v3...");
 
         // Basic Validation
         if (!formData.firstName || !formData.lastName || !formData.email || !formData.phone || !formData.password) {
-            alert("Veuillez remplir tous les champs obligatoires.");
+            setError("Veuillez remplir tous les champs obligatoires.");
             setIsLoading(false);
             return;
         }
 
-        const success = await register(formData);
-        if (success) {
+        const result = await register(formData);
+        if (result.success) {
             // Redirect to home or account after successful registration
             router.push('/');
         } else {
-            alert("Erreur lors de l'inscription. Veuillez réessayer.");
+            setError(result.error || "Erreur lors de l'inscription. Veuillez réessayer.");
         }
         setIsLoading(false);
     };
@@ -74,6 +78,34 @@ export default function RegisterPage() {
             <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
                 <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
                     <form className="space-y-6" onSubmit={handleSubmit}>
+
+                        {/* Error Banner */}
+                        {error && (
+                            <div className="rounded-md bg-red-50 p-4 border border-red-200">
+                                <div className="flex">
+                                    <div className="flex-shrink-0">
+                                        <AlertCircle className="h-5 w-5 text-red-400" aria-hidden="true" />
+                                    </div>
+                                    <div className="ml-3 flex-1">
+                                        <p className="text-sm font-medium text-red-800">
+                                            {error}
+                                        </p>
+                                    </div>
+                                    <div className="ml-auto pl-3">
+                                        <div className="-mx-1.5 -my-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => setError(null)}
+                                                className="inline-flex rounded-md bg-red-50 p-1.5 text-red-500 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2 focus:ring-offset-red-50"
+                                            >
+                                                <span className="sr-only">Fermer</span>
+                                                <X className="h-5 w-5" aria-hidden="true" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                         <div className="grid grid-cols-2 gap-4">
                             <div>

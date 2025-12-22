@@ -6,7 +6,7 @@ import { useAuth, ProfileType } from "@/lib/context/AuthContext";
 import { useRouter, useSearchParams } from "next/navigation";
 import { calculateDistance, calculateShippingCost, VENDOR_LOCATIONS } from "@/lib/shipping";
 import { useState, useEffect, useCallback } from "react";
-import { MapPin, AlertCircle, User, Mail, Phone, Home, ArrowRight } from "lucide-react";
+import { MapPin, AlertCircle, User, Mail, Phone, Home, ArrowRight, X } from "lucide-react";
 import { GoogleMap, useJsApiLoader, Marker } from "@react-google-maps/api";
 
 const containerStyle = {
@@ -47,6 +47,7 @@ function CheckoutContent() {
 
     const [coordsAddress, setCoordsAddress] = useState("");
     const [isRegistering, setIsRegistering] = useState(false);
+    const [registrationError, setRegistrationError] = useState<string | null>(null);
 
     // Google Maps Loader
     const { isLoaded, loadError } = useJsApiLoader({
@@ -90,6 +91,8 @@ function CheckoutContent() {
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
+        // Clear registration error when user types
+        if (registrationError) setRegistrationError(null);
     };
 
     const handleMapClick = (e: google.maps.MapMouseEvent) => {
@@ -188,12 +191,13 @@ function CheckoutContent() {
         // 1. Register if Guest
         if (!isAuthenticated) {
             setIsRegistering(true);
+            setRegistrationError(null);
             // Simulate Recaptcha V3 Check
             console.log("Validating Recaptcha v3...");
 
-            const success = await register(formData);
-            if (!success) {
-                alert("Erreur lors de l'inscription.");
+            const result = await register(formData);
+            if (!result.success) {
+                setRegistrationError(result.error || "Erreur lors de l'inscription.");
                 setIsRegistering(false);
                 return;
             }
@@ -239,6 +243,32 @@ function CheckoutContent() {
                         {!isAuthenticated && (
                             <div className="mb-6 p-3 bg-blue-50 text-sm text-blue-800 rounded border border-blue-100">
                                 Une inscription est requise pour suivre votre commande.
+                            </div>
+                        )}
+
+                        {/* Registration Error Banner */}
+                        {registrationError && (
+                            <div className="mb-6 rounded-md bg-red-50 p-4 border border-red-200">
+                                <div className="flex">
+                                    <div className="flex-shrink-0">
+                                        <AlertCircle className="h-5 w-5 text-red-400" aria-hidden="true" />
+                                    </div>
+                                    <div className="ml-3 flex-1">
+                                        <p className="text-sm font-medium text-red-800">
+                                            {registrationError}
+                                        </p>
+                                    </div>
+                                    <div className="ml-auto pl-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => setRegistrationError(null)}
+                                            className="inline-flex rounded-md bg-red-50 p-1.5 text-red-500 hover:bg-red-100"
+                                        >
+                                            <span className="sr-only">Fermer</span>
+                                            <X className="h-5 w-5" aria-hidden="true" />
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         )}
 

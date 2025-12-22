@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
+import { registerCustomer } from "@/lib/api";
 
 export type ProfileType = "SSID" | "BIP" | "BINOM";
 
@@ -13,11 +14,16 @@ export interface User {
     profileType: ProfileType;
 }
 
+export interface RegisterResult {
+    success: boolean;
+    error?: string;
+}
+
 interface AuthContextType {
     user: User | null;
     isAuthenticated: boolean;
     login: (email: string, password: string) => Promise<boolean>;
-    register: (data: any) => Promise<boolean>;
+    register: (data: any) => Promise<RegisterResult>;
     logout: () => void;
     updateProfileType: (newType: ProfileType) => Promise<boolean>;
 }
@@ -55,23 +61,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return false;
     };
 
-    const register = async (data: any): Promise<boolean> => {
-        // Mock Register
-        // In real app: Validate Recaptcha Token here via backend
-        await new Promise(resolve => setTimeout(resolve, 1500));
+    const register = async (data: any): Promise<RegisterResult> => {
+        try {
+            const response = await registerCustomer({
+                email: data.email,
+                password: data.password,
+                first_name: data.firstName,
+                last_name: data.lastName,
+                phone: data.phone,
+                profile_type: data.profileType
+            });
 
-        const newUser: User = {
-            id: Math.random().toString(36).substr(2, 9),
-            firstName: data.firstName,
-            lastName: data.lastName,
-            email: data.email,
-            phone: data.phone,
-            profileType: data.profileType
-        };
+            if (response.success && typeof response.data === 'object') {
+                const newUser: User = {
+                    id: response.data.id?.toString() || Math.random().toString(36).substr(2, 9),
+                    firstName: data.firstName,
+                    lastName: data.lastName,
+                    email: data.email,
+                    phone: data.phone,
+                    profileType: data.profileType
+                };
 
-        setUser(newUser);
-        localStorage.setItem("grandmax_user", JSON.stringify(newUser));
-        return true;
+                setUser(newUser);
+                localStorage.setItem("grandmax_user", JSON.stringify(newUser));
+                return { success: true };
+            } else {
+                // L'API a retourné une erreur
+                const errorMessage = typeof response.data === 'string'
+                    ? response.data
+                    : "Une erreur s'est produite lors de l'inscription.";
+                return { success: false, error: errorMessage };
+            }
+        } catch (error) {
+            console.error("Registration error:", error);
+            return {
+                success: false,
+                error: "Une erreur s'est produite lors de l'inscription. Veuillez réessayer."
+            };
+        }
     };
 
     const logout = () => {

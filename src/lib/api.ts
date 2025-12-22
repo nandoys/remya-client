@@ -86,3 +86,44 @@ export async function getBestSellerProducts(page: number = 1, perPage: number = 
         return { success: false, data: { products: [], meta: { page: 1, perPage: perPage, total: 0, totalPage: 0 } } };
     }
 }
+
+// Customer Registration
+export interface RegisterCustomerData {
+    email: string;
+    password: string;
+    first_name: string;
+    last_name: string;
+    phone: string;
+    profile_type?: string;
+}
+
+export interface RegisterCustomerResponse {
+    success: boolean;
+    data: {
+        id?: number;
+        email?: string;
+        first_name?: string;
+        last_name?: string;
+    } | string; // string when error message
+}
+
+export async function registerCustomer(data: RegisterCustomerData): Promise<RegisterCustomerResponse> {
+    try {
+        const response = await fetch(`${API_BASE_URL}/customers/register`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+
+        const result = await response.json();
+        return result;
+    } catch (error) {
+        console.error("Error registering customer:", error);
+        return {
+            success: false,
+            data: "Une erreur s'est produite lors de l'inscription. Veuillez réessayer."
+        };
+    }
+}
