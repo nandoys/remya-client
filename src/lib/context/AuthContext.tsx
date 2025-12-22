@@ -66,10 +66,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const response = await registerCustomer({
                 email: data.email,
                 password: data.password,
-                first_name: data.firstName,
-                last_name: data.lastName,
+                firstName: data.firstName,
+                lastName: data.lastName,
                 phone: data.phone,
-                profile_type: data.profileType
+                profileType: data.profileType
             });
 
             if (response.success && typeof response.data === 'object') {

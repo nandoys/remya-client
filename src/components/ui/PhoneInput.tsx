@@ -26,7 +26,7 @@ export default function PhoneInput({
     disabled = false,
     className = "",
     label,
-    defaultCountryCode = "CG"
+    defaultCountryCode = "CD"
 }: PhoneInputProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [isMobile, setIsMobile] = useState(false);

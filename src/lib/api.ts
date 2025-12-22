@@ -91,10 +91,10 @@ export async function getBestSellerProducts(page: number = 1, perPage: number = 
 export interface RegisterCustomerData {
     email: string;
     password: string;
-    first_name: string;
-    last_name: string;
+    firstName: string;
+    lastName: string;
     phone: string;
-    profile_type?: string;
+    profileType?: string;
 }
 
 export interface RegisterCustomerResponse {
@@ -102,8 +102,8 @@ export interface RegisterCustomerResponse {
     data: {
         id?: number;
         email?: string;
-        first_name?: string;
-        last_name?: string;
+        firstName?: string;
+        lastName?: string;
     } | string; // string when error message
 }
 
