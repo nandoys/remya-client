@@ -1,7 +1,20 @@
+"use client";
+
 import Link from "next/link";
 import { Star } from "lucide-react";
+import { useState } from "react";
+import CustomSelect from "@/components/ui/CustomSelect";
 
 export default function StorePage() {
+    const [sortBy, setSortBy] = useState("featured");
+
+    const sortOptions = [
+        { key: "featured", label: "Sort by: Featured" },
+        { key: "low-high", label: "Price: Low to High" },
+        { key: "high-low", label: "Price: High to Low" },
+        { key: "review", label: "Avg. Customer Review" }
+    ];
+
     return (
         <div className="flex max-w-[1500px] mx-auto p-4 gap-6">
             {/* Sidebar Filters */}
@@ -40,14 +53,17 @@ export default function StorePage() {
             {/* Main Content */}
             <div className="flex-1">
                 <h1 className="text-2xl font-bold mb-4">Electronics</h1>
-                <div className="bg-white p-2 mb-4 border rounded flex justify-between items-center text-sm shadow-sm">
+                <div className="bg-white p-2 mb-4 border rounded flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-sm shadow-sm">
                     <span>1-24 of over 100,000 results</span>
-                    <select className="border rounded p-1">
-                        <option>Sort by: Featured</option>
-                        <option>Price: Low to High</option>
-                        <option>Price: High to Low</option>
-                        <option>Avg. Customer Review</option>
-                    </select>
+                    <div className="w-full md:w-64">
+                        <CustomSelect
+                            name="sort"
+                            value={sortBy}
+                            onChange={setSortBy}
+                            options={sortOptions}
+                            className="bg-gray-50 md:bg-white"
+                        />
+                    </div>
                 </div>
 
                 {/* Product Grid */}

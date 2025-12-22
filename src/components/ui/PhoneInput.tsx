@@ -112,11 +112,11 @@ export default function PhoneInput({
                     type="button"
                     onClick={() => !disabled && setIsOpen(!isOpen)}
                     disabled={disabled}
-                    className="flex items-center gap-1 px-3 py-2 border border-r-0 border-gray-300 rounded-l-md bg-gray-50 hover:bg-gray-100 focus:outline-none focus:ring-1 focus:ring-grandmax-blue disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex items-center gap-1 px-2 md:px-3 py-2 border border-r-0 border-gray-300 rounded-l-md bg-gray-50 hover:bg-gray-100 focus:outline-none focus:ring-1 focus:ring-grandmax-blue disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                    <span className="text-lg">{selectedCountry.flag}</span>
-                    <span className="text-sm text-gray-600 font-medium">{selectedCountry.dialCode}</span>
-                    <ChevronDown className="h-4 w-4 text-gray-400" />
+                    <span className="text-base md:text-lg">{selectedCountry.flag}</span>
+                    <span className="text-xs md:text-sm text-gray-600 font-medium">{selectedCountry.dialCode}</span>
+                    <ChevronDown className="h-3 w-3 md:h-4 md:w-4 text-gray-400" />
                 </button>
 
                 {/* Phone Number Input */}
@@ -129,13 +129,13 @@ export default function PhoneInput({
                         required={required}
                         disabled={disabled}
                         placeholder={placeholder}
-                        className="block w-full border border-gray-300 rounded-r-md shadow-sm py-2 px-3 focus:outline-none focus:ring-grandmax-blue focus:border-grandmax-blue sm:text-sm disabled:bg-gray-100 disabled:text-gray-500"
+                        className="block w-full border border-gray-300 rounded-r-md shadow-sm py-2 px-2 md:px-3 focus:outline-none focus:ring-grandmax-blue focus:border-grandmax-blue text-sm disabled:bg-gray-100 disabled:text-gray-500"
                     />
                 </div>
 
                 {/* Desktop Dropdown */}
                 {!isMobile && isOpen && (
-                    <div className="absolute top-full left-0 z-50 mt-1 w-64 max-h-60 overflow-auto bg-white border border-gray-200 rounded-md shadow-lg">
+                    <div className="absolute top-full left-0 z-40 mt-1 w-64 max-h-60 overflow-auto bg-white border border-gray-200 rounded-md shadow-lg">
                         {COUNTRIES.map((country) => (
                             <button
                                 key={country.code}

@@ -7,9 +7,10 @@ import Link from "next/link";
 import { ArrowRight, User, AlertCircle, X } from "lucide-react";
 import PhoneInput from "@/components/ui/PhoneInput";
 import PasswordInput from "@/components/ui/PasswordInput";
+import CustomSelect from "@/components/ui/CustomSelect";
 
 export default function RegisterPage() {
-    const { register, isAuthenticated } = useAuth();
+    const { register, isAuthenticated, profileTypes } = useAuth();
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -21,7 +22,7 @@ export default function RegisterPage() {
         email: "",
         phone: "",
         password: "",
-        profileType: "SSID" as ProfileType
+        profileType: "ssid" as ProfileType
     });
 
     // Redirect if already logged in
@@ -114,7 +115,7 @@ export default function RegisterPage() {
                             </div>
                         )}
 
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700">Prénom</label>
                                 <input
@@ -168,23 +169,21 @@ export default function RegisterPage() {
                             showLockIcon={false}
                         />
 
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Type de Profil</label>
-                            <select
-                                name="profileType"
-                                value={formData.profileType}
-                                onChange={handleInputChange}
-                                className="mt-1 block w-full bg-white border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-grandmax-blue focus:border-grandmax-blue sm:text-sm"
-                            >
-                                <option value="SSID">SSID (Réguliers) - Gratuit</option>
-                                <option value="BIP">BIP (Privilégiés) - 10$</option>
-                                <option value="BINOM">BINOM (Premium) - 20$</option>
-                            </select>
-                            <div className="mt-2 text-xs text-blue-600 flex justify-end">
-                                <a href="/profile-types" target="_blank" className="hover:underline flex items-center gap-1 font-medium">
-                                    Voir les détails <ArrowRight size={12} />
-                                </a>
-                            </div>
+                        <CustomSelect
+                            name="profileType"
+                            label="Type de Profil"
+                            value={formData.profileType}
+                            onChange={(val) => setFormData(prev => ({ ...prev, profileType: val as ProfileType }))}
+                            options={profileTypes.length > 0 ? profileTypes : [
+                                { key: 'ssid', label: 'SSID (Réguliers)', price: 0, available: true },
+                                { key: 'bip', label: 'BIP (Privilégiés)', price: 10, available: false },
+                                { key: 'binom', label: 'BINOM (Premium)', price: 20, available: false },
+                            ]}
+                        />
+                        <div className="mt-2 text-xs text-blue-600 flex justify-end">
+                            <a href="/profile-types" target="_blank" className="hover:underline flex items-center gap-1 font-medium">
+                                Voir les détails <ArrowRight size={12} />
+                            </a>
                         </div>
 
                         <div>

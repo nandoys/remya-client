@@ -9,6 +9,7 @@ import { useState, useEffect, useCallback } from "react";
 import { MapPin, AlertCircle, User, Mail, Phone, Home, ArrowRight, X } from "lucide-react";
 import PhoneInput from "@/components/ui/PhoneInput";
 import PasswordInput from "@/components/ui/PasswordInput";
+import CustomSelect from "@/components/ui/CustomSelect";
 import { GoogleMap, useJsApiLoader, Marker } from "@react-google-maps/api";
 
 const containerStyle = {
@@ -27,7 +28,7 @@ import { Suspense } from "react";
 
 function CheckoutContent() {
     const { itemsByVendor, totalPrice, clearCart } = useCart();
-    const { user, register, isAuthenticated } = useAuth(); // Auth Hook
+    const { user, register, isAuthenticated, profileTypes } = useAuth(); // Auth Hook
     const { createOrder } = useOrder();
     const router = useRouter();
     const searchParams = useSearchParams(); // Get URL params
@@ -44,7 +45,7 @@ function CheckoutContent() {
         phone: "",
         address: "",
         password: "", // New
-        profileType: "SSID" as ProfileType // Default
+        profileType: "ssid" as ProfileType // Default
     });
 
     const [coordsAddress, setCoordsAddress] = useState("");
@@ -71,8 +72,8 @@ function CheckoutContent() {
     // Effect: Handle Profile Type from URL
     useEffect(() => {
         const selectedProfile = searchParams.get('selectedProfile');
-        if (selectedProfile && ['SSID', 'BIP', 'BINOM'].includes(selectedProfile)) {
-            setFormData(prev => ({ ...prev, profileType: selectedProfile as ProfileType }));
+        if (selectedProfile && ['ssid', 'bip', 'binom'].includes(selectedProfile.toLowerCase())) {
+            setFormData(prev => ({ ...prev, profileType: selectedProfile.toLowerCase() as ProfileType }));
         }
     }, [searchParams]);
 
@@ -177,15 +178,12 @@ function CheckoutContent() {
 
     const totalShipping = Object.values(shippingCosts).reduce((a, b) => a + b, 0);
 
-    // Subscription Costs
-    const PROFILE_COSTS: Record<string, number> = {
-        SSID: 0,
-        BIP: 10,
-        BINOM: 20
-    };
+    // Dynamic Profile Costs
+    const profilePrice = (!isAuthenticated && formData.profileType)
+        ? (profileTypes.find(p => p.key === formData.profileType)?.price || 0)
+        : 0;
 
-    const profileCost = (!isAuthenticated && formData.profileType) ? (PROFILE_COSTS[formData.profileType] || 0) : 0;
-    const grandTotal = totalPrice + totalShipping + profileCost;
+    const grandTotal = totalPrice + totalShipping + profilePrice;
 
     // Validation: Require Password if not authenticated
     const isFormValid = userLocation && formData.firstName && formData.lastName && formData.email && formData.phone && (isAuthenticated || formData.password);
@@ -279,7 +277,7 @@ function CheckoutContent() {
                             </div>
                         )}
 
-                        <div className="grid grid-cols-2 gap-4 mb-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Prénom</label>
                                 <input
@@ -304,7 +302,7 @@ function CheckoutContent() {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4 mb-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
                                 <input
@@ -333,23 +331,21 @@ function CheckoutContent() {
                                     placeholder="Créer un mot de passe"
                                     showLockIcon={false}
                                 />
-                                <div className="mb-4">
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Type de Profil</label>
-                                    <select
-                                        name="profileType"
-                                        value={formData.profileType}
-                                        onChange={handleInputChange}
-                                        className="w-full p-2 border rounded-md bg-white focus:ring-1 focus:ring-grandmax-blue outline-none"
-                                    >
-                                        <option value="SSID">SSID (Réguliers)</option>
-                                        <option value="BIP">BIP (Privilégiés)</option>
-                                        <option value="BINOM">BINOM (Premium)</option>
-                                    </select>
-                                    <div className="mt-2 text-xs text-blue-600 flex gap-4">
-                                        <a href="/profile-types" className="hover:underline flex items-center gap-1 font-medium">
-                                            Voir le détail des profils <ArrowRight size={12} />
-                                        </a>
-                                    </div>
+                                <CustomSelect
+                                    name="profileType"
+                                    label="Type de Profil"
+                                    value={formData.profileType}
+                                    onChange={(val) => setFormData(prev => ({ ...prev, profileType: val as ProfileType }))}
+                                    options={profileTypes.length > 0 ? profileTypes : [
+                                        { key: 'ssid', label: 'SSID (Réguliers)', price: 0, available: true },
+                                        { key: 'bip', label: 'BIP (Privilégiés)', price: 10, available: false },
+                                        { key: 'binom', label: 'BINOM (Premium)', price: 20, available: false },
+                                    ]}
+                                />
+                                <div className="mt-2 text-xs text-blue-600 flex gap-4">
+                                    <a href="/profile-types" className="hover:underline flex items-center gap-1 font-medium">
+                                        Voir le détail des profils <ArrowRight size={12} />
+                                    </a>
                                 </div>
                             </>
                         )}
@@ -437,8 +433,8 @@ function CheckoutContent() {
 
                         {!isAuthenticated && (
                             <div className="flex justify-between items-center text-sm text-gray-600 mb-6 border-b pb-6">
-                                <span>Abonnement {formData.profileType}:</span>
-                                <span>${profileCost.toLocaleString()}</span>
+                                <span>Abonnement {profileTypes.find(p => p.key === formData.profileType)?.label || formData.profileType}:</span>
+                                <span>${profilePrice.toLocaleString()}</span>
                             </div>
                         )}
 
@@ -462,7 +458,7 @@ function CheckoutContent() {
                     </div>
                 </div>
             </div>
-        </div>
+        </div >
     );
 }
 

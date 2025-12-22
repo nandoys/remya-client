@@ -107,6 +107,99 @@ export interface RegisterCustomerResponse {
     } | string; // string when error message
 }
 
+export interface ProfileTypeData {
+    key: string;
+    label: string;
+    price: number;
+    durationDays: number | null;
+    available: boolean;
+}
+
+export interface ProfileTypesResponse {
+    success: boolean;
+    data: ProfileTypeData[];
+}
+
+// Auth & Profile
+export interface TokenResponse {
+    token: string;
+    user_email: string;
+    user_nicename: string;
+    user_display_name: string;
+}
+
+export interface Profile {
+    key: string;
+    label: string;
+    price: number;
+}
+
+export interface Subscription {
+    expiresAt: string;
+    active: boolean;
+}
+
+export interface Permission {
+    canPurchase: boolean;
+    canTrackOrders: boolean;
+    receiveNotifications: boolean;
+}
+
+export interface MeResponse {
+    success: boolean;
+    data: {
+        id: number;
+        firstName: string;
+        lastName: string;
+        email: string;
+        phone: string;
+        role: string;
+        profile: Profile;
+        subscription: Subscription;
+        permission: Permission;
+    };
+}
+
+export async function loginCustomer(username: string, password: string): Promise<TokenResponse | { error: string }> {
+    try {
+        const response = await fetch("https://grandmaxinfinity.com/wp-json/jwt-auth/v1/token", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ username, password }),
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+            return { error: result.message || "Identifiants invalides." };
+        }
+        return result;
+    } catch (error) {
+        console.error("Login error:", error);
+        return { error: "Erreur de connexion au serveur." };
+    }
+}
+
+export async function getMe(token: string): Promise<MeResponse> {
+    try {
+        const response = await fetch(`${API_BASE_URL}/customers/me`, {
+            headers: {
+                'Authorization': `Bearer ${token}`,
+            },
+        });
+
+        const result = await response.json();
+        return result;
+    } catch (error) {
+        console.error("Error fetching user data:", error);
+        return {
+            success: false,
+            data: {} as any
+        };
+    }
+}
+
 export async function registerCustomer(data: RegisterCustomerData): Promise<RegisterCustomerResponse> {
     try {
         const response = await fetch(`${API_BASE_URL}/customers/register`, {
@@ -124,6 +217,20 @@ export async function registerCustomer(data: RegisterCustomerData): Promise<Regi
         return {
             success: false,
             data: "Une erreur s'est produite lors de l'inscription. Veuillez réessayer."
+        };
+    }
+}
+
+export async function getProfileTypes(): Promise<ProfileTypesResponse> {
+    try {
+        const response = await fetch(`${API_BASE_URL}/customers/profiles`);
+        const result = await response.json();
+        return result;
+    } catch (error) {
+        console.error("Error fetching profile types:", error);
+        return {
+            success: false,
+            data: []
         };
     }
 }

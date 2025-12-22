@@ -1,9 +1,9 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
-import { registerCustomer } from "@/lib/api";
+import { registerCustomer, getProfileTypes, ProfileTypeData, loginCustomer, getMe } from "@/lib/api";
 
-export type ProfileType = "SSID" | "BIP" | "BINOM";
+export type ProfileType = string; // More flexible for dynamic keys from API
 
 export interface User {
     id: string;
@@ -22,6 +22,7 @@ export interface RegisterResult {
 interface AuthContextType {
     user: User | null;
     isAuthenticated: boolean;
+    profileTypes: ProfileTypeData[];
     login: (email: string, password: string) => Promise<boolean>;
     register: (data: any) => Promise<RegisterResult>;
     logout: () => void;
@@ -32,31 +33,66 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
+    const [profileTypes, setProfileTypes] = useState<ProfileTypeData[]>([]);
 
-    // Persist user mock
+    // Load user and profile types
     useEffect(() => {
-        const stored = localStorage.getItem("grandmax_user");
-        if (stored) {
-            setUser(JSON.parse(stored));
+        const token = localStorage.getItem("grandmax_token");
+        const storedUser = localStorage.getItem("grandmax_user");
+
+        if (token && storedUser) {
+            setUser(JSON.parse(storedUser));
+            // Verify token/Fetch latest user data
+            getMe(token).then(response => {
+                if (response.success) {
+                    const freshUser: User = {
+                        id: response.data.id.toString(),
+                        firstName: response.data.first_name,
+                        lastName: response.data.last_name,
+                        email: response.data.email,
+                        phone: response.data.phone,
+                        profileType: response.data.profile_type
+                    };
+                    setUser(freshUser);
+                    localStorage.setItem("grandmax_user", JSON.stringify(freshUser));
+                } else {
+                    // Token might be invalid
+                    logout();
+                }
+            });
         }
+
+        const fetchProfiles = async () => {
+            const response = await getProfileTypes();
+            if (response.success) {
+                setProfileTypes(response.data);
+            }
+        };
+        fetchProfiles();
     }, []);
 
     const login = async (email: string, password: string): Promise<boolean> => {
-        // Mock Login
-        if (email && password) {
-            // Simulate API call
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            const mockUser: User = {
-                id: "user_123",
-                firstName: "John",
-                lastName: "Doe",
-                email,
-                phone: "+242 06 123 4567",
-                profileType: "SSID"
-            };
-            setUser(mockUser);
-            localStorage.setItem("grandmax_user", JSON.stringify(mockUser));
-            return true;
+        const response = await loginCustomer(email, password);
+
+        if ("token" in response) {
+            // Save token
+            localStorage.setItem("grandmax_token", response.token);
+
+            // Fetch user info
+            const meResponse = await getMe(response.token);
+            if (meResponse.success) {
+                const userData: User = {
+                    id: meResponse.data.id.toString(),
+                    firstName: meResponse.data.first_name,
+                    lastName: meResponse.data.last_name,
+                    email: meResponse.data.email,
+                    phone: meResponse.data.phone,
+                    profileType: meResponse.data.profile_type
+                };
+                setUser(userData);
+                localStorage.setItem("grandmax_user", JSON.stringify(userData));
+                return true;
+            }
         }
         return false;
     };
@@ -73,17 +109,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             });
 
             if (response.success && typeof response.data === 'object') {
-                const newUser: User = {
-                    id: response.data.id?.toString() || Math.random().toString(36).substr(2, 9),
-                    firstName: data.firstName,
-                    lastName: data.lastName,
-                    email: data.email,
-                    phone: data.phone,
-                    profileType: data.profileType
-                };
-
-                setUser(newUser);
-                localStorage.setItem("grandmax_user", JSON.stringify(newUser));
+                // Auto-login after successful registration to get token
+                await login(data.email, data.password);
                 return { success: true };
             } else {
                 // L'API a retourné une erreur
@@ -104,6 +131,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const logout = () => {
         setUser(null);
         localStorage.removeItem("grandmax_user");
+        localStorage.removeItem("grandmax_token");
     };
 
     const updateProfileType = async (newType: ProfileType): Promise<boolean> => {
@@ -119,7 +147,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     return (
-        <AuthContext.Provider value={{ user, isAuthenticated: !!user, login, register, logout, updateProfileType }}>
+        <AuthContext.Provider value={{
+            user,
+            isAuthenticated: !!user,
+            profileTypes,
+            login,
+            register,
+            logout,
+            updateProfileType
+        }}>
             {children}
         </AuthContext.Provider>
     );

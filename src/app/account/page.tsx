@@ -14,7 +14,7 @@ import PasswordInput from "@/components/ui/PasswordInput";
 type Tab = 'TRACKING' | 'SUBSCRIPTION' | 'SECURITY' | 'PERSONAL' | 'BILLING' | 'SHIPPING' | 'HISTORY';
 
 export default function AccountPage() {
-    const { user, logout, isAuthenticated, updateProfileType } = useAuth();
+    const { user, logout, isAuthenticated, updateProfileType, profileTypes } = useAuth();
     const router = useRouter();
     const [activeTab, setActiveTab] = useState<Tab>('TRACKING');
     const [isChangingPlan, setIsChangingPlan] = useState(false);
@@ -121,7 +121,7 @@ export default function AccountPage() {
                                     <Crown size={32} />
                                 </div>
                                 <div>
-                                    <h3 className="text-xl font-bold text-gray-900">Carte {user?.profileType || "SSID"}</h3>
+                                    <h3 className="text-xl font-bold text-gray-900">Carte {profileTypes.find(p => p.key === user?.profileType)?.label || user?.profileType}</h3>
                                     <p className="text-sm text-gray-500">Renouvellement le {new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toLocaleDateString()}</p>
                                 </div>
                             </div>
@@ -151,33 +151,40 @@ export default function AccountPage() {
                                 <div className="space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
                                     <p className="text-sm text-gray-500 mb-2">Sélectionnez votre nouveau plan :</p>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                        {[
-                                            { id: 'SSID', name: 'SSID', price: 'Gratuit', desc: 'Accès standard' },
-                                            { id: 'BIP', name: 'BIP', price: '$10/mois', desc: 'Avantages privilégiés' },
-                                            { id: 'BINOM', name: 'BINOM', price: '$20/mois', desc: 'Premium tout inclus' },
-                                        ].map((plan) => (
+                                        {(profileTypes.length > 0 ? profileTypes : [
+                                            { key: 'ssid', label: 'SSID', price: 0, available: true, durationDays: null },
+                                            { key: 'bip', label: 'BIP', price: 10, available: false, durationDays: 90 },
+                                            { key: 'binom', label: 'BINOM', price: 20, available: false, durationDays: 90 },
+                                        ]).map((plan) => (
                                             <div
-                                                key={plan.id}
+                                                key={plan.key}
                                                 onClick={() => {
-                                                    if (plan.id === user?.profileType) return;
-                                                    if (confirm(`Confirmer le passage au plan ${plan.name} ?`)) {
-                                                        updateProfileType(plan.id as any).then(() => {
+                                                    if (plan.key === user?.profileType || !plan.available) return;
+                                                    if (confirm(`Confirmer le passage au plan ${plan.label} ?`)) {
+                                                        updateProfileType(plan.key as any).then(() => {
                                                             alert("Abonnement mis à jour !");
                                                             setIsChangingPlan(false);
                                                         });
                                                     }
                                                 }}
-                                                className={`cursor-pointer border-2 rounded-lg p-4 transition-all hover:shadow-md ${user?.profileType === plan.id
+                                                className={`cursor-pointer border-2 rounded-lg p-4 transition-all hover:shadow-md relative ${user?.profileType === plan.key
                                                     ? 'border-grandmax-blue bg-blue-50 ring-2 ring-blue-200'
-                                                    : 'border-gray-200 hover:border-blue-300'
+                                                    : !plan.available
+                                                        ? 'border-gray-100 bg-gray-50 opacity-60 cursor-not-allowed'
+                                                        : 'border-gray-200 hover:border-blue-300'
                                                     }`}
                                             >
+                                                {!plan.available && (
+                                                    <span className="absolute -top-2 -right-2 bg-red-100 text-red-600 text-[10px] font-bold px-2 py-0.5 rounded-full border border-red-200">
+                                                        Indisponible
+                                                    </span>
+                                                )}
                                                 <div className="flex justify-between items-center mb-2">
-                                                    <span className="font-bold text-lg">{plan.name}</span>
-                                                    {user?.profileType === plan.id && <CheckCircle size={16} className="text-grandmax-blue" />}
+                                                    <span className="font-bold text-lg">{plan.label}</span>
+                                                    {user?.profileType === plan.key && <CheckCircle size={16} className="text-grandmax-blue" />}
                                                 </div>
-                                                <p className="text-grandmax-blue font-bold mb-1">{plan.price}</p>
-                                                <p className="text-xs text-gray-500">{plan.desc}</p>
+                                                <p className="text-grandmax-blue font-bold mb-1">{plan.price === 0 ? "Gratuit" : `$${plan.price}/mois`}</p>
+                                                <p className="text-xs text-gray-500">{plan.durationDays ? `${plan.durationDays} jours` : 'Accès standard'}</p>
                                             </div>
                                         ))}
                                     </div>
@@ -262,7 +269,7 @@ export default function AccountPage() {
                         <h2 className="text-2xl font-bold mb-6">Informations Personnelles</h2>
                         <div className="bg-white border rounded-lg p-6 shadow-sm max-w-lg">
                             <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); alert('Profil mis à jour !'); }}>
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700">Prénom</label>
                                         <input
@@ -392,7 +399,7 @@ export default function AccountPage() {
                                 </div>
                                 <div>
                                     <p className="font-bold text-gray-900">{user?.firstName} {user?.lastName}</p>
-                                    <p className="text-xs text-gray-500">{user?.profileType} Member</p>
+                                    <p className="text-xs text-gray-500">{profileTypes.find(p => p.key === user?.profileType)?.label || user?.profileType} Member</p>
                                 </div>
                             </div>
                             <nav className="space-y-1">
