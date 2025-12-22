@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useOrder } from "@/lib/context/OrderContext"; // MOCK for order tracking
+import PhoneInput from "@/components/ui/PhoneInput";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 type Tab = 'TRACKING' | 'SUBSCRIPTION' | 'SECURITY' | 'PERSONAL' | 'BILLING' | 'SHIPPING' | 'HISTORY';
 
@@ -16,6 +18,43 @@ export default function AccountPage() {
     const router = useRouter();
     const [activeTab, setActiveTab] = useState<Tab>('TRACKING');
     const [isChangingPlan, setIsChangingPlan] = useState(false);
+
+    // Form States
+    const [securityData, setSecurityData] = useState({
+        oldPassword: "",
+        newPassword: "",
+        confirmPassword: ""
+    });
+
+    const [personalData, setPersonalData] = useState({
+        firstName: user?.firstName || "",
+        lastName: user?.lastName || "",
+        phone: user?.phone || ""
+    });
+
+    useEffect(() => {
+        if (user) {
+            setPersonalData({
+                firstName: user.firstName,
+                lastName: user.lastName,
+                phone: user.phone
+            });
+        }
+    }, [user]);
+
+    const handleSecurityChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { name, value } = e.target;
+        setSecurityData(prev => ({ ...prev, [name]: value }));
+    };
+
+    const handlePersonalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { name, value } = e.target;
+        setPersonalData(prev => ({ ...prev, [name]: value }));
+    };
+
+    const handlePhoneChange = (fullNumber: string) => {
+        setPersonalData(prev => ({ ...prev, phone: fullNumber }));
+    };
 
     // Always call hooks at top level
     const { currentOrder } = useOrder(); // Using context mock for Tracking tab
@@ -190,20 +229,29 @@ export default function AccountPage() {
                     <div>
                         <h2 className="text-2xl font-bold mb-6">Sécurité</h2>
                         <div className="bg-white border rounded-lg p-6 shadow-sm max-w-lg">
-                            <form className="space-y-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700">Ancien mot de passe</label>
-                                    <input type="password" className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:ring-grandmax-blue focus:border-grandmax-blue" />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700">Nouveau mot de passe</label>
-                                    <input type="password" className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:ring-grandmax-blue focus:border-grandmax-blue" />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700">Confirmer le nouveau mot de passe</label>
-                                    <input type="password" className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:ring-grandmax-blue focus:border-grandmax-blue" />
-                                </div>
-                                <button className="w-full bg-grandmax-blue text-white py-2 rounded font-bold hover:bg-blue-600">Mettre à jour</button>
+                            <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); alert('Mot de passe mis à jour !'); }}>
+                                <PasswordInput
+                                    name="oldPassword"
+                                    label="Ancien mot de passe"
+                                    value={securityData.oldPassword}
+                                    onChange={handleSecurityChange}
+                                    showLockIcon={false}
+                                />
+                                <PasswordInput
+                                    name="newPassword"
+                                    label="Nouveau mot de passe"
+                                    value={securityData.newPassword}
+                                    onChange={handleSecurityChange}
+                                    showLockIcon={false}
+                                />
+                                <PasswordInput
+                                    name="confirmPassword"
+                                    label="Confirmer le nouveau mot de passe"
+                                    value={securityData.confirmPassword}
+                                    onChange={handleSecurityChange}
+                                    showLockIcon={false}
+                                />
+                                <button type="submit" className="w-full bg-grandmax-blue text-white py-2 rounded font-bold hover:bg-blue-600">Mettre à jour</button>
                             </form>
                         </div>
                     </div>
@@ -213,26 +261,40 @@ export default function AccountPage() {
                     <div>
                         <h2 className="text-2xl font-bold mb-6">Informations Personnelles</h2>
                         <div className="bg-white border rounded-lg p-6 shadow-sm max-w-lg">
-                            <form className="space-y-4">
+                            <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); alert('Profil mis à jour !'); }}>
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700">Prénom</label>
-                                        <input type="text" defaultValue={user?.firstName} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3" />
+                                        <input
+                                            type="text"
+                                            name="firstName"
+                                            value={personalData.firstName}
+                                            onChange={handlePersonalChange}
+                                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3"
+                                        />
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700">Nom</label>
-                                        <input type="text" defaultValue={user?.lastName} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3" />
+                                        <input
+                                            type="text"
+                                            name="lastName"
+                                            value={personalData.lastName}
+                                            onChange={handlePersonalChange}
+                                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3"
+                                        />
                                     </div>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700">Email</label>
                                     <input type="email" defaultValue={user?.email} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 bg-gray-50" readOnly />
                                 </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700">Téléphone</label>
-                                    <input type="tel" defaultValue={user?.phone} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3" />
-                                </div>
-                                <button className="w-full bg-grandmax-blue text-white py-2 rounded font-bold hover:bg-blue-600">Sauvegarder</button>
+                                <PhoneInput
+                                    name="phone"
+                                    label="Téléphone"
+                                    value={personalData.phone}
+                                    onChange={handlePhoneChange}
+                                />
+                                <button type="submit" className="w-full bg-grandmax-blue text-white py-2 rounded font-bold hover:bg-blue-600">Sauvegarder</button>
                             </form>
                         </div>
                     </div>

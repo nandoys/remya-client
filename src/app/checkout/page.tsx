@@ -7,6 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { calculateDistance, calculateShippingCost, VENDOR_LOCATIONS } from "@/lib/shipping";
 import { useState, useEffect, useCallback } from "react";
 import { MapPin, AlertCircle, User, Mail, Phone, Home, ArrowRight, X } from "lucide-react";
+import PhoneInput from "@/components/ui/PhoneInput";
+import PasswordInput from "@/components/ui/PasswordInput";
 import { GoogleMap, useJsApiLoader, Marker } from "@react-google-maps/api";
 
 const containerStyle = {
@@ -92,6 +94,11 @@ function CheckoutContent() {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
         // Clear registration error when user types
+        if (registrationError) setRegistrationError(null);
+    };
+
+    const handlePhoneChange = (fullNumber: string) => {
+        setFormData(prev => ({ ...prev, phone: fullNumber }));
         if (registrationError) setRegistrationError(null);
     };
 
@@ -306,24 +313,26 @@ function CheckoutContent() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Téléphone</label>
-                                <input
-                                    type="tel" name="phone" value={formData.phone} onChange={handleInputChange} disabled={isAuthenticated}
-                                    className="w-full p-2 border rounded-md bg-gray-50 outline-none disabled:text-gray-500"
+                                <PhoneInput
+                                    name="phone"
+                                    label="Téléphone"
+                                    value={formData.phone}
+                                    onChange={handlePhoneChange}
+                                    disabled={isAuthenticated}
                                 />
                             </div>
                         </div>
 
                         {!isAuthenticated && (
                             <>
-                                <div className="mb-4">
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
-                                    <input
-                                        type="password" name="password" value={formData.password} onChange={handleInputChange}
-                                        className="w-full p-2 border rounded-md bg-gray-50 focus:ring-1 focus:ring-grandmax-blue outline-none"
-                                        placeholder="Créer un mot de passe"
-                                    />
-                                </div>
+                                <PasswordInput
+                                    name="password"
+                                    label="Mot de passe"
+                                    value={formData.password}
+                                    onChange={handleInputChange}
+                                    placeholder="Créer un mot de passe"
+                                    showLockIcon={false}
+                                />
                                 <div className="mb-4">
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Type de Profil</label>
                                     <select

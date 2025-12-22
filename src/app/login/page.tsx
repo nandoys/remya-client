@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/context/AuthContext";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { User, Lock, Mail } from "lucide-react";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 export default function LoginPage() {
     const { login, isAuthenticated } = useAuth();
@@ -75,23 +76,14 @@ export default function LoginPage() {
                             </div>
                         </div>
 
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700">Mot de passe</label>
-                            <div className="mt-1 relative rounded-md shadow-sm">
-                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                    <Lock className="h-5 w-5 text-gray-400" />
-                                </div>
-                                <input
-                                    type="password"
-                                    name="password"
-                                    required
-                                    value={formData.password}
-                                    onChange={handleInputChange}
-                                    className="block w-full pl-10 border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-grandmax-blue focus:border-grandmax-blue sm:text-sm"
-                                    placeholder="••••••••"
-                                />
-                            </div>
-                        </div>
+                        <PasswordInput
+                            name="password"
+                            label="Mot de passe"
+                            value={formData.password}
+                            onChange={handleInputChange}
+                            required
+                            placeholder="••••••••"
+                        />
 
                         <div className="flex items-center justify-between">
                             <div className="flex items-center">
