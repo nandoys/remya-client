@@ -5,6 +5,7 @@ import { GoogleMap, Marker, useJsApiLoader, Polyline } from "@react-google-maps/
 import { CheckCircle, Clock, MapPin, Package, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { calculateDistance } from "@/lib/shipping";
+import { VendorSubOrder } from "@/types/order";
 
 import { useAuth } from "@/lib/context/AuthContext";
 import { useRouter } from "next/navigation";
@@ -169,7 +170,7 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
                     <div className="bg-white p-6 rounded-lg shadow-sm">
                         <h2 className="font-bold text-lg mb-4">État par Vendeur</h2>
                         <div className="space-y-6">
-                            {subOrders.map((sub, idx) => (
+                            {subOrders.map((sub: VendorSubOrder, idx: number) => (
                                 <div key={idx} className="border-b last:border-0 pb-4">
                                     <div className="flex justify-between items-center mb-2">
                                         <h3 className="font-bold text-gray-800">{sub.vendorName}</h3>

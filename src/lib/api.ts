@@ -1,7 +1,7 @@
 import { CreateOrderPayload, CreateOrderResponse } from "@/types/order";
 import { GetCategoryResponse, GetProductsResponse } from "@/types/product";
 
-const API_BASE_URL = "https://grandmaxinfinity.com/wp-json/gmi/v1/marketplace";
+const API_BASE_URL = "https://api.grandmaxinfinity.com/wp-json/gmi/v1/marketplace";
 
 export async function getCategories(): Promise<GetCategoryResponse> {
     try {

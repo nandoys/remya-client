@@ -9,6 +9,7 @@ interface OrderContextType {
     createOrder: (orderData: any, token?: string) => Promise<string>; // Returns Order ID
     updateOrderStatus: (orderId: string, status: Orderstatus) => void;
     getOrderById: (id: string) => Order | undefined;
+    currentOrder: Order | undefined;
 }
 
 const OrderContext = createContext<OrderContextType | undefined>(undefined);
@@ -157,7 +158,7 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
     const getOrderById = (id: string) => orders.find(o => o.id === id);
 
     return (
-        <OrderContext.Provider value={{ orders, createOrder, updateOrderStatus, getOrderById }}>
+        <OrderContext.Provider value={{ orders, createOrder, updateOrderStatus, getOrderById, currentOrder: orders[0] }}>
             {children}
         </OrderContext.Provider>
     );
