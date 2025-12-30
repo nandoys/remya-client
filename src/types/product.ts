@@ -18,6 +18,20 @@ export interface Category {
 }
 
 
+export interface Attribute {
+    name: string;
+    options: string[];
+}
+
+export interface Variation {
+    id: string;
+    attributes: Record<string, string>;
+    price: number;
+    salePrice?: number;
+    stock: number;
+    image?: string;
+}
+
 export interface Product {
     id: string;
     name: string;
@@ -38,6 +52,9 @@ export interface Product {
     isNew?: boolean;
     isBestSeller?: boolean;
     isFeatured?: boolean;
+    type: 'simple' | 'variable';
+    attributes?: Attribute[];
+    variations?: Variation[];
 }
 
 export interface GetProductsResponse {

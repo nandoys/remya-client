@@ -61,7 +61,9 @@ export default function FeaturedSection() {
                                     title: product.name,
                                     image: product.image || "/placeholder.jpg",
                                     price: parseFloat(String(product.price)) || 0,
-                                    vendor: product.vendor?.name || "Boutique Officielle"
+                                    vendor: product.vendor?.name || "Boutique Officielle",
+                                    vendorSlug: product.vendor?.slug,
+                                    salePrice: parseFloat(String(product.salePrice)) || 0
                                 })}
                             />
                         ))}

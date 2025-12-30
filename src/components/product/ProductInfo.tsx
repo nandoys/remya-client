@@ -3,7 +3,7 @@
 import { Star, ShoppingCart, Heart, Share2, ShieldCheck, Truck } from "lucide-react";
 import { Product } from "@/types/product";
 import { useCart } from "@/lib/context/CartContext";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 interface ProductInfoProps {
     product: Product;
@@ -12,20 +12,78 @@ interface ProductInfoProps {
 export default function ProductInfo({ product }: ProductInfoProps) {
     const { addToCart } = useCart();
     const [quantity, setQuantity] = useState(1);
+    const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
+    const [currentVariation, setCurrentVariation] = useState<any>(null);
+
+    // Initialize default attributes if provided or auto-select first options
+    useEffect(() => {
+        if (product.type === 'variable' && product.attributes && Object.keys(selectedAttributes).length === 0) {
+            const defaults: Record<string, string> = {};
+            product.attributes.forEach(attr => {
+                if (attr.options.length > 0) {
+                    defaults[attr.name] = attr.options[0];
+                }
+            });
+            setSelectedAttributes(defaults);
+        }
+    }, [product]);
+
+    // Update current variation when attributes change
+    useEffect(() => {
+        if (product.type === 'variable' && product.variations) {
+            const variation = product.variations.find(v => {
+                return Object.entries(v.attributes).every(([key, value]) => selectedAttributes[key] === value);
+            });
+            setCurrentVariation(variation || null);
+        }
+    }, [selectedAttributes, product]);
+
+    const handleAttributeSelect = (attributeName: string, value: string) => {
+        setSelectedAttributes(prev => ({
+            ...prev,
+            [attributeName]: value
+        }));
+    };
 
     const handleAddToCart = () => {
+        if (product.type === 'variable' && !currentVariation) {
+            alert('Veuillez sélectionner les options du produit.');
+            return;
+        }
+
+        const price = currentVariation ? (currentVariation.salePrice || currentVariation.price) : (product.salePrice || product.price);
+        const image = currentVariation?.image || product.images[0];
+        const id = currentVariation ? currentVariation.id : product.id;
+
+        const salePrice = currentVariation ? currentVariation.salePrice : product.salePrice;
+
         addToCart({
-            id: product.id,
+            id: id,
             title: product.name,
-            price: product.salePrice || product.price,
-            image: product.images[0],
+            price: price,
+            image: image,
             vendor: product.vendor.name,
-            quantity: quantity // Assuming CartContext supports quantity in addToCart
+            vendorSlug: product.vendor.slug,
+            salePrice: salePrice || 0,
+            quantity: quantity,
+            variant: currentVariation ? {
+                id: currentVariation.id,
+                name: Object.values(selectedAttributes).join(' / ')
+            } : undefined
         });
     };
 
-    const discountPercentage = product.salePrice
-        ? Math.round(((product.price - product.salePrice) / product.price) * 100)
+    const activePrice = currentVariation ? currentVariation.price : product.price;
+    const activeSalePrice = currentVariation ? currentVariation.salePrice : product.salePrice;
+
+    // Fallback if variation doesn't have specific price (though it should), use product price?
+    // Usually variations override price.
+
+    const displayPrice = activeSalePrice || activePrice;
+    const regularPrice = activeSalePrice ? activePrice : null;
+
+    const discountPercentage = regularPrice && displayPrice
+        ? Math.round(((regularPrice - displayPrice) / regularPrice) * 100)
         : 0;
 
     return (
@@ -59,18 +117,51 @@ export default function ProductInfo({ product }: ProductInfoProps) {
             {/* Price */}
             <div className="border-t border-b py-4">
                 <div className="flex items-baseline gap-3">
-                    {product.salePrice ? (
+                    {regularPrice ? (
                         <>
-                            <span className="text-3xl font-bold text-grandmax-red">${product.salePrice.toLocaleString()}</span>
-                            <span className="text-lg text-gray-500 line-through">${product.price.toLocaleString()}</span>
+                            <span className="text-3xl font-bold text-grandmax-red">${displayPrice.toLocaleString()}</span>
+                            <span className="text-lg text-gray-500 line-through">${regularPrice.toLocaleString()}</span>
                             <span className="bg-red-100 text-red-700 text-xs font-bold px-2 py-1 rounded">-{discountPercentage}%</span>
                         </>
                     ) : (
-                        <span className="text-3xl font-bold text-gray-900">${product.price.toLocaleString()}</span>
+                        <span className="text-3xl font-bold text-gray-900">${displayPrice.toLocaleString()}</span>
                     )}
                 </div>
                 <p className="text-sm text-gray-500 mt-1">Taxes incluses. Livraison calculée à la caisse.</p>
             </div>
+
+            {/* Helper Text for Variable Product */}
+            {product.type === 'variable' && (
+                <div className="text-sm text-gray-500 italic">
+                    {currentVariation ? `Variation sélectionnée: ${Object.values(selectedAttributes).join(', ')}` : 'Sélectionnez une option'}
+                </div>
+            )}
+
+            {/* Attributes Selector */}
+            {product.type === 'variable' && product.attributes && (
+                <div className="flex flex-col gap-4">
+                    {product.attributes.map((attr) => (
+                        <div key={attr.name}>
+                            <h3 className="font-medium text-gray-900 mb-2">{attr.name}</h3>
+                            <div className="flex flex-wrap gap-2">
+                                {attr.options.map((option) => (
+                                    <button
+                                        key={option}
+                                        onClick={() => handleAttributeSelect(attr.name, option)}
+                                        className={`px-4 py-2 border rounded-md text-sm font-medium transition-colors
+                                            ${selectedAttributes[attr.name] === option
+                                                ? 'bg-grandmax-blue text-white border-grandmax-blue'
+                                                : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                                            }`}
+                                    >
+                                        {option}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
 
             {/* Description Short */}
             <p className="text-gray-600 leading-relaxed">
@@ -97,10 +188,15 @@ export default function ProductInfo({ product }: ProductInfoProps) {
 
                 <button
                     onClick={handleAddToCart}
-                    className="flex-1 bg-grandmax-blue text-white px-8 py-3 rounded-lg font-bold hover:bg-blue-600 transition flex items-center justify-center gap-2"
+                    disabled={product.type === 'variable' && !currentVariation}
+                    className={`flex-1 px-8 py-3 rounded-lg font-bold transition flex items-center justify-center gap-2
+                        ${product.type === 'variable' && !currentVariation
+                            ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                            : 'bg-grandmax-blue text-white hover:bg-blue-600'
+                        }`}
                 >
                     <ShoppingCart size={20} />
-                    Ajouter au panier
+                    {product.type === 'variable' && !currentVariation ? 'Sélectionnez des options' : 'Ajouter au panier'}
                 </button>
 
                 <button className="p-3 border rounded-lg hover:bg-gray-50 text-gray-600 transition">

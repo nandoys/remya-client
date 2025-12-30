@@ -34,7 +34,8 @@ const getProduct = (slug: string): Product => {
             "Stockage": "1 To SSD",
             "Écran": "16.2 pouces Liquid Retina XDR",
             "Couleur": "Noir Sidéral"
-        }
+        },
+        type: 'simple'
     };
 };
 

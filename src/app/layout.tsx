@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { Toaster } from "react-hot-toast";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -32,6 +33,7 @@ export default function RootLayout({
             <AuthProvider>
               <OrderProvider>
                 <div className="flex flex-col min-h-screen bg-grandmax-light">
+                  <Toaster position="top-center" />
                   <Header />
                   <main className="flex-1">
                     {children}

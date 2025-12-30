@@ -9,15 +9,15 @@ export type Orderstatus =
 export interface VendorSubOrder {
     vendorName: string;
     items: any[]; // Simplification for now
-    status: Orderstatus;
+    status?: Orderstatus;
     prepTimeRemaining?: number; // Minutes
     delayRequested?: boolean;
     pickedUp?: boolean;
 }
 
 export interface Order {
-    id: string;
-    trackingCode: string; // 6-digit security code
+    id?: string;
+    trackingCode?: string; // 6-digit security code
     customer: {
         name: string;
         location: { lat: number; lng: number };
@@ -25,16 +25,42 @@ export interface Order {
         phone: string;
     };
     totalPrice: number;
-    createdAt: Date;
+    createdAt?: Date;
 
     // Multi-vendor Sub-orders
     subOrders: VendorSubOrder[];
 
     // Delivery Info (Global Status)
-    globalStatus: Orderstatus;
+    globalStatus?: Orderstatus;
     driver?: {
         name: string;
         location: { lat: number; lng: number };
         phone: string;
     };
+}
+
+
+export interface CreateOrderPayload {
+    subOrders: {
+        [vendorKey: string]: {
+            items: {
+                id: string | number;
+                quantity: number;
+            }[];
+        };
+    };
+    customer?: {
+        id?: number;
+        email?: string;
+        firstName?: string;
+        lastName?: string;
+        address?: string;
+        location?: { lat: number; lng: number };
+        phone?: string;
+    };
+}
+
+export interface CreateOrderResponse {
+    success: boolean;
+    data: number | string; // Order ID
 }

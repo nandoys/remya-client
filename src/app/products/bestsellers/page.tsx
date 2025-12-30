@@ -2,6 +2,7 @@
 
 import ProductCard from "@/components/product/ProductCard";
 import Pagination from "@/components/ui/Pagination";
+import { useCart } from "@/lib/context/CartContext";
 import { getBestSellerProducts } from "@/lib/api";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
@@ -11,6 +12,7 @@ import { Meta } from "@/types/common";
 
 
 export default function BestSellersPage() {
+    const { addToCart } = useCart();
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
@@ -20,7 +22,7 @@ export default function BestSellersPage() {
         async function fetchProducts() {
             setLoading(true);
             try {
-                const { data  } = await getBestSellerProducts(currentPage);
+                const { data } = await getBestSellerProducts(currentPage);
                 setProducts(data.products);
                 setMeta(data.meta);
             } catch (error) {
@@ -79,6 +81,15 @@ export default function BestSellersPage() {
                                     vendor={product.vendor?.name || "Vendeur"}
                                     price={parseFloat(String(product.price))}
                                     salePrice={product.salePrice ? parseFloat(String(product.salePrice)) : undefined}
+                                    onAddToCart={() => addToCart({
+                                        id: product.id,
+                                        title: product.name,
+                                        image: product.image || "/placeholder-product.png",
+                                        price: parseFloat(String(product.price)),
+                                        vendor: product.vendor?.name || "Vendeur",
+                                        vendorSlug: product.vendor?.slug,
+                                        salePrice: product.salePrice ? parseFloat(String(product.salePrice)) : parseFloat(String(product.price))
+                                    })}
                                 />
                             ))}
                             {products.length === 0 && (

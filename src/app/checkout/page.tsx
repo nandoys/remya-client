@@ -28,7 +28,7 @@ import { Suspense } from "react";
 
 function CheckoutContent() {
     const { itemsByVendor, totalPrice, clearCart } = useCart();
-    const { user, register, isAuthenticated, profileTypes } = useAuth(); // Auth Hook
+    const { user, register, login, isAuthenticated, profileTypes } = useAuth(); // Auth Hook
     const { createOrder } = useOrder();
     const router = useRouter();
     const searchParams = useSearchParams(); // Get URL params
@@ -49,8 +49,9 @@ function CheckoutContent() {
     });
 
     const [coordsAddress, setCoordsAddress] = useState("");
-    const [isRegistering, setIsRegistering] = useState(false);
-    const [registrationError, setRegistrationError] = useState<string | null>(null);
+    const [isAuthenticating, setIsAuthenticating] = useState(false);
+    const [authMode, setAuthMode] = useState<'login' | 'register'>('register');
+    const [authError, setAuthError] = useState<string | null>(null);
 
     // Google Maps Loader
     const { isLoaded, loadError } = useJsApiLoader({
@@ -94,13 +95,13 @@ function CheckoutContent() {
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
-        // Clear registration error when user types
-        if (registrationError) setRegistrationError(null);
+        // Clear auth error when user types
+        if (authError) setAuthError(null);
     };
 
     const handlePhoneChange = (fullNumber: string) => {
         setFormData(prev => ({ ...prev, phone: fullNumber }));
-        if (registrationError) setRegistrationError(null);
+        if (authError) setAuthError(null);
     };
 
     const handleMapClick = (e: google.maps.MapMouseEvent) => {
@@ -186,26 +187,41 @@ function CheckoutContent() {
     const grandTotal = totalPrice + totalShipping + profilePrice;
 
     // Validation: Require Password if not authenticated
-    const isFormValid = userLocation && formData.firstName && formData.lastName && formData.email && formData.phone && (isAuthenticated || formData.password);
+    const isFormValid = userLocation && (
+        isAuthenticated ||
+        (authMode === 'register'
+            ? (formData.firstName && formData.lastName && formData.email && formData.phone && formData.password)
+            : (formData.email && formData.password))
+    );
 
     if (loadError) return <div className="p-8 text-center text-red-500">Error loading Google Maps.</div>;
 
     const handleCheckout = async () => {
         if (!userLocation || !isFormValid) return;
 
-        // 1. Register if Guest
+        // 1. Authenticate if Guest
         if (!isAuthenticated) {
-            setIsRegistering(true);
-            setRegistrationError(null);
+            setIsAuthenticating(true);
+            setAuthError(null);
             // Simulate Recaptcha V3 Check
             console.log("Validating Recaptcha v3...");
 
-            const result = await register(formData);
-            if (!result.success) {
-                setRegistrationError(result.error || "Erreur lors de l'inscription.");
-                setIsRegistering(false);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-                return;
+            if (authMode === 'register') {
+                const result = await register(formData);
+                if (!result.success) {
+                    setAuthError(result.error || "Erreur lors de l'inscription.");
+                    setIsAuthenticating(false);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    return;
+                }
+            } else {
+                const success = await login(formData.email, formData.password);
+                if (!success) {
+                    setAuthError("Email ou mot de passe incorrect.");
+                    setIsAuthenticating(false);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    return;
+                }
             }
         }
 
@@ -216,20 +232,30 @@ function CheckoutContent() {
             status: 'PENDING' as any,
         }));
 
-        const orderId = createOrder({
-            totalPrice: grandTotal,
-            subOrders,
-            customer: {
-                name: `${formData.firstName} ${formData.lastName}`,
-                email: formData.email,
-                phone: formData.phone,
-                location: userLocation
-            }
-        });
+        try {
+            const token = localStorage.getItem("grandmax_token") || undefined;
+            const orderId = await createOrder({
+                totalPrice: grandTotal,
+                subOrders,
+                customer: {
+                    firstName: formData.firstName,
+                    lastName: formData.lastName,
+                    email: formData.email,
+                    phone: formData.phone,
+                    location: userLocation
+                }
+            }, token);
 
-        clearCart();
-        setIsRegistering(false);
-        router.push(`/order/${orderId}`);
+            clearCart();
+            setIsAuthenticating(false);
+            console.log("Order Created:", orderId);
+            router.push(`/order/${orderId}`);
+        } catch (error) {
+            console.error("Order creation failed:", error);
+            setAuthError("Une erreur est survenue lors de la création de la commande. Veuillez vérifier votre connexion et réessayer.");
+            setIsAuthenticating(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
     };
 
     return (
@@ -247,13 +273,29 @@ function CheckoutContent() {
                         </h2>
 
                         {!isAuthenticated && (
-                            <div className="mb-6 p-3 bg-blue-50 text-sm text-blue-800 rounded border border-blue-100">
-                                Une inscription est requise pour suivre votre commande.
-                            </div>
+                            <>
+                                <div className="flex p-1 bg-gray-100 rounded-lg mb-6">
+                                    <button
+                                        onClick={() => setAuthMode('register')}
+                                        className={`flex-1 py-2 text-sm font-bold rounded-md transition ${authMode === 'register' ? 'bg-white text-grandmax-blue shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                                    >
+                                        Inscription
+                                    </button>
+                                    <button
+                                        onClick={() => setAuthMode('login')}
+                                        className={`flex-1 py-2 text-sm font-bold rounded-md transition ${authMode === 'login' ? 'bg-white text-grandmax-blue shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                                    >
+                                        Connexion
+                                    </button>
+                                </div>
+                                <div className="mb-6 p-3 bg-blue-50 text-sm text-blue-800 rounded border border-blue-100 text-center">
+                                    {authMode === 'register' ? "Créez un compte pour suivre votre commande." : "Connectez-vous pour finaliser plus vite."}
+                                </div>
+                            </>
                         )}
 
-                        {/* Registration Error Banner */}
-                        {registrationError && (
+                        {/* Auth Error Banner */}
+                        {authError && (
                             <div className="mb-6 rounded-md bg-red-50 p-4 border border-red-200">
                                 <div className="flex">
                                     <div className="flex-shrink-0">
@@ -261,13 +303,13 @@ function CheckoutContent() {
                                     </div>
                                     <div className="ml-3 flex-1">
                                         <p className="text-sm font-medium text-red-800">
-                                            {registrationError}
+                                            {authError}
                                         </p>
                                     </div>
                                     <div className="ml-auto pl-3">
                                         <button
                                             type="button"
-                                            onClick={() => setRegistrationError(null)}
+                                            onClick={() => setAuthError(null)}
                                             className="inline-flex rounded-md bg-red-50 p-1.5 text-red-500 hover:bg-red-100"
                                         >
                                             <span className="sr-only">Fermer</span>
@@ -278,32 +320,34 @@ function CheckoutContent() {
                             </div>
                         )}
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Prénom</label>
-                                <input
-                                    type="text"
-                                    name="firstName"
-                                    value={formData.firstName}
-                                    onChange={handleInputChange}
-                                    disabled={isAuthenticated}
-                                    className="w-full p-2 border rounded-md bg-gray-50 focus:ring-1 focus:ring-grandmax-blue outline-none disabled:text-gray-500"
-                                />
+                        {(isAuthenticated || authMode === 'register') && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Prénom</label>
+                                    <input
+                                        type="text"
+                                        name="firstName"
+                                        value={formData.firstName}
+                                        onChange={handleInputChange}
+                                        disabled={isAuthenticated}
+                                        className="w-full p-2 border rounded-md bg-gray-50 focus:ring-1 focus:ring-grandmax-blue outline-none disabled:text-gray-500"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Nom</label>
+                                    <input
+                                        type="text"
+                                        name="lastName"
+                                        value={formData.lastName}
+                                        onChange={handleInputChange}
+                                        disabled={isAuthenticated}
+                                        className="w-full p-2 border rounded-md bg-gray-50 focus:ring-1 focus:ring-grandmax-blue outline-none disabled:text-gray-500"
+                                    />
+                                </div>
                             </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Nom</label>
-                                <input
-                                    type="text"
-                                    name="lastName"
-                                    value={formData.lastName}
-                                    onChange={handleInputChange}
-                                    disabled={isAuthenticated}
-                                    className="w-full p-2 border rounded-md bg-gray-50 focus:ring-1 focus:ring-grandmax-blue outline-none disabled:text-gray-500"
-                                />
-                            </div>
-                        </div>
+                        )}
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div className={`grid grid-cols-1 ${isAuthenticated || authMode === 'register' ? 'md:grid-cols-2' : ''} gap-4 mb-4`}>
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
                                 <input
@@ -311,15 +355,17 @@ function CheckoutContent() {
                                     className="w-full p-2 border rounded-md bg-gray-50 outline-none disabled:text-gray-500"
                                 />
                             </div>
-                            <div>
-                                <PhoneInput
-                                    name="phone"
-                                    label="Téléphone"
-                                    value={formData.phone}
-                                    onChange={handlePhoneChange}
-                                    disabled={isAuthenticated}
-                                />
-                            </div>
+                            {(isAuthenticated || authMode === 'register') && (
+                                <div>
+                                    <PhoneInput
+                                        name="phone"
+                                        label="Téléphone"
+                                        value={formData.phone}
+                                        onChange={handlePhoneChange}
+                                        disabled={isAuthenticated}
+                                    />
+                                </div>
+                            )}
                         </div>
 
                         {!isAuthenticated && (
@@ -329,25 +375,29 @@ function CheckoutContent() {
                                     label="Mot de passe"
                                     value={formData.password}
                                     onChange={handleInputChange}
-                                    placeholder="Créer un mot de passe"
+                                    placeholder={authMode === 'register' ? "Créer un mot de passe" : "Entrez votre mot de passe"}
                                     showLockIcon={false}
                                 />
-                                <CustomSelect
-                                    name="profileType"
-                                    label="Type de Profil"
-                                    value={formData.profileType}
-                                    onChange={(val) => setFormData(prev => ({ ...prev, profileType: val as ProfileType }))}
-                                    options={profileTypes.length > 0 ? profileTypes : [
-                                        { key: 'ssid', label: 'SSID (Réguliers)', price: 0, available: true },
-                                        { key: 'bip', label: 'BIP (Privilégiés)', price: 10, available: false },
-                                        { key: 'binom', label: 'BINOM (Premium)', price: 20, available: false },
-                                    ]}
-                                />
-                                <div className="mt-2 text-xs text-blue-600 flex gap-4">
-                                    <a href="/profile-types" className="hover:underline flex items-center gap-1 font-medium">
-                                        Voir le détail des profils <ArrowRight size={12} />
-                                    </a>
-                                </div>
+                                {authMode === 'register' && (
+                                    <>
+                                        <CustomSelect
+                                            name="profileType"
+                                            label="Type de Profil"
+                                            value={formData.profileType}
+                                            onChange={(val) => setFormData(prev => ({ ...prev, profileType: val as ProfileType }))}
+                                            options={profileTypes.length > 0 ? profileTypes : [
+                                                { key: 'ssid', label: 'SSID (Réguliers)', price: 0, available: true },
+                                                { key: 'bip', label: 'BIP (Privilégiés)', price: 10, available: false },
+                                                { key: 'binom', label: 'BINOM (Premium)', price: 20, available: false },
+                                            ]}
+                                        />
+                                        <div className="mt-2 text-xs text-blue-600 flex gap-4">
+                                            <a href="/profile-types" className="hover:underline flex items-center gap-1 font-medium">
+                                                Voir le détail des profils <ArrowRight size={12} />
+                                            </a>
+                                        </div>
+                                    </>
+                                )}
                             </>
                         )}
 
@@ -445,11 +495,11 @@ function CheckoutContent() {
                         </div>
 
                         <button
-                            disabled={!isFormValid || isRegistering}
+                            disabled={!isFormValid || isAuthenticating}
                             onClick={handleCheckout}
                             className="w-full bg-grandmax-blue text-white py-4 rounded-md font-bold text-lg hover:bg-blue-600 transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center gap-2"
                         >
-                            {isRegistering ? "Traitement..." : (isAuthenticated ? "Payer Maintenant" : "S'inscrire & Payer")}
+                            {isAuthenticating ? "Traitement..." : (isAuthenticated ? "Payer Maintenant" : (authMode === 'register' ? "S'inscrire & Payer" : "Se connecter & Payer"))}
                         </button>
                         {!isFormValid && (
                             <p className="text-xs text-center text-red-500 mt-2">

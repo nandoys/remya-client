@@ -11,15 +11,44 @@ import { useRouter } from "next/navigation";
 
 const libraries = ["places"];
 
-export default function OrderStatusPage({ params }: { params: { id: string } }) {
-    const { currentOrder, updateOrderStatus } = useOrder();
+import { use } from "react";
+import { getOrder } from "@/lib/api";
+import Loader from "@/components/ui/Loader";
+
+export default function OrderStatusPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = use(params);
+    const { getOrderById, updateOrderStatus } = useOrder();
     const { isAuthenticated } = useAuth();
     const router = useRouter();
     const [timeLeft, setTimeLeft] = useState(0);
+    const [apiOrder, setApiOrder] = useState<any>(null);
+    const [loading, setLoading] = useState(true);
+
+    const currentOrder = apiOrder || getOrderById(id);
+
+    useEffect(() => {
+        const fetchOrder = async () => {
+            const token = localStorage.getItem("grandmax_token");
+            if (token && id) {
+                try {
+                    const result = await getOrder(id, token);
+                    if (result.success) {
+                        setApiOrder(result.data);
+                    }
+                } catch (e) {
+                    console.error("Failed to fetch order", e);
+                }
+            }
+            setLoading(false);
+        };
+
+        fetchOrder();
+    }, [id]);
 
     // Redirect if not authenticated (Basic Protection)
     useEffect(() => {
-        if (!isAuthenticated) {
+        const token = localStorage.getItem("grandmax_token");
+        if (!isAuthenticated && !token) {
             router.push('/');
         }
     }, [isAuthenticated, router]);
@@ -30,20 +59,35 @@ export default function OrderStatusPage({ params }: { params: { id: string } }) 
         libraries: libraries as any
     });
 
-    if (!currentOrder) {
-        return <div className="p-20 text-center">Aucune commande active trouvée via la simulation. Retournez au checkout.</div>;
-    }
-
-    const { trackingCode, subOrders, globalStatus, driver, customer } = currentOrder;
-
     // Calculate delivery ETA if out for delivery
     useEffect(() => {
-        if (globalStatus === 'OUT_FOR_DELIVERY' && driver && customer) {
-            const dist = calculateDistance(driver.location.lat, driver.location.lng, customer.location.lat, customer.location.lng);
+        if (currentOrder?.globalStatus === 'OUT_FOR_DELIVERY' && currentOrder?.driver && currentOrder?.customer) {
+            const dist = calculateDistance(currentOrder.driver.location.lat, currentOrder.driver.location.lng, currentOrder.customer.location.lat, currentOrder.customer.location.lng);
             // Assume 30km/h avg speed -> 0.5 km/min
             setTimeLeft(Math.ceil(dist / 0.5));
         }
-    }, [driver?.location]);
+    }, [currentOrder?.globalStatus, currentOrder?.driver?.location, currentOrder?.customer]);
+
+    if (loading) {
+        return <Loader fullScreen />;
+    }
+
+    if (!currentOrder) {
+        return (
+            <div className="p-20 text-center">
+                <h2 className="text-xl font-bold mb-4">Commande introuvable</h2>
+                <p className="mb-4">Impossible de trouver la commande #{id}.</p>
+                <div
+                    onClick={() => router.push('/orders')}
+                    className="text-grandmax-blue hover:underline cursor-pointer"
+                >
+                    Voir mes commandes
+                </div>
+            </div>
+        );
+    }
+
+    const { trackingCode, subOrders, globalStatus, driver, customer } = currentOrder;
 
 
     // Helper to render status icon
@@ -60,8 +104,9 @@ export default function OrderStatusPage({ params }: { params: { id: string } }) 
 
     // Manual Simulation Controls
     const advanceGlobalStatus = () => {
-        if (globalStatus === 'PREPARING') updateOrderStatus('OUT_FOR_DELIVERY'); // Skip intermediaries for quick demo
-        if (globalStatus === 'OUT_FOR_DELIVERY') updateOrderStatus('DELIVERED');
+        if (!currentOrder.id) return;
+        if (globalStatus === 'PREPARING') updateOrderStatus(currentOrder.id, 'OUT_FOR_DELIVERY'); // Skip intermediaries for quick demo
+        if (globalStatus === 'OUT_FOR_DELIVERY') updateOrderStatus(currentOrder.id, 'DELIVERED');
     }
 
     return (
@@ -69,7 +114,7 @@ export default function OrderStatusPage({ params }: { params: { id: string } }) 
             {/* Header */}
             <div className="bg-white p-6 rounded-lg shadow-sm mb-6 flex justify-between items-center">
                 <div>
-                    <h1 className="text-2xl font-bold">Commande #{params.id}</h1>
+                    <h1 className="text-2xl font-bold">Commande #{id}</h1>
                     <p className="text-gray-500 text-sm">{new Date().toLocaleDateString()}</p>
                 </div>
                 <div className="text-right">
@@ -129,8 +174,8 @@ export default function OrderStatusPage({ params }: { params: { id: string } }) 
                                     <div className="flex justify-between items-center mb-2">
                                         <h3 className="font-bold text-gray-800">{sub.vendorName}</h3>
                                         <span className="text-sm font-medium px-2 py-1 bg-gray-100 rounded flex items-center gap-2">
-                                            {getStatusIcon(sub.status)}
-                                            {sub.status.replace(/_/g, " ")}
+                                            {getStatusIcon(sub.status || 'PENDING')}
+                                            {(sub.status || 'PENDING').replace(/_/g, " ")}
                                         </span>
                                     </div>
 

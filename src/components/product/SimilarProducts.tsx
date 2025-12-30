@@ -51,10 +51,18 @@ export default function SimilarProducts() {
                         vendor={product.vendor}
                         price={product.price}
                         salePrice={product.salePrice}
-                        onAddToCart={() => addToCart({ ...product, title: product.name, quantity: 1, image: product.image })}
+                        onAddToCart={() => addToCart({
+                            id: product.id,
+                            title: product.name,
+                            vendor: product.vendor,
+                            price: product.price,
+                            salePrice: product.salePrice || 0,
+                            image: product.image,
+                            quantity: 1
+                        })}
                     />
                 ))}
-            </div>  
+            </div>
         </section>
     );
 }

@@ -54,7 +54,7 @@ export default function LoginPage() {
                     Connexion
                 </h2>
                 <p className="mt-2 text-center text-sm text-gray-600">
-                    Accédez à votre espace membre
+                    Accédez à votre espace client
                 </p>
             </div>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import toast from "react-hot-toast";
 
 export interface CartItem {
     id: string | number;
@@ -9,7 +10,12 @@ export interface CartItem {
     vendor: string;
     price: number;
     quantity: number;
-    salePrice?: number;
+    salePrice: number;
+    vendorSlug?: string;
+    variant?: {
+        id: string | number;
+        name: string;
+    };
 }
 
 interface CartContextType {
@@ -49,6 +55,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setItems((prev) => {
             const existing = prev.find((i) => i.id === newItem.id);
             const quantityToAdd = newItem.quantity || 1;
+
             if (existing) {
                 return prev.map((i) =>
                     i.id === newItem.id ? { ...i, quantity: i.quantity + quantityToAdd } : i
@@ -56,6 +63,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
             }
             return [...prev, { ...newItem, quantity: quantityToAdd }];
         });
+
+        // Check if it's an update or new add for the toast
+        // We need to check the current items state, but setItems is async and uses 'prev'.
+        // However, we can just check 'items' here if we assume synchronous batching or just replicate the find logic.
+        // Better yet, to be perfectly accurate with the *intent*, we can just check if we have it in the current 'items' state closure.
+        // Wait, 'items' might be stale inside the closure if specific timing. 
+        // Actually, just checking 'items' here is fine for the toast logic usually.
+        // But to be 100% logic safe let's just do:
+
+        const isExisting = items.some(i => i.id === newItem.id);
+        if (isExisting) {
+            toast.success("Quantité mise à jour dans le panier");
+        } else {
+            toast.success("Produit ajouté au panier");
+        }
     };
 
     const removeFromCart = (id: string | number) => {

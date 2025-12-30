@@ -1,3 +1,4 @@
+import { CreateOrderPayload, CreateOrderResponse } from "@/types/order";
 import { GetCategoryResponse, GetProductsResponse } from "@/types/product";
 
 const API_BASE_URL = "https://grandmaxinfinity.com/wp-json/gmi/v1/marketplace";
@@ -231,6 +232,51 @@ export async function getProfileTypes(): Promise<ProfileTypesResponse> {
         return {
             success: false,
             data: []
+        };
+    }
+}
+
+export async function createOrderApi(data: CreateOrderPayload, token?: string): Promise<CreateOrderResponse> {
+    try {
+        const headers: Record<string, string> = {
+            'Content-Type': 'application/json',
+        };
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        const response = await fetch(`${API_BASE_URL}/customers/orders/create`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(data),
+        });
+
+        const result = await response.json();
+        return result;
+    } catch (error) {
+        console.error("Error creating order:", error);
+        return {
+            success: false,
+            data: "Une erreur s'est produite lors de la création de la commande."
+        };
+    }
+}
+
+export async function getOrder(orderId: string, token: string): Promise<{ success: boolean; data: any | string }> {
+    try {
+        const response = await fetch(`${API_BASE_URL}/customers/orders/${orderId}`, {
+            headers: {
+                'Authorization': `Bearer ${token}`,
+            },
+        });
+
+        const result = await response.json();
+        return result;
+    } catch (error) {
+        console.error("Error fetching order:", error);
+        return {
+            success: false,
+            data: "Une erreur s'est produite lors de la récupération de la commande."
         };
     }
 }

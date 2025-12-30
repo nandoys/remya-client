@@ -95,7 +95,9 @@ export default function FeaturedProductsPage() {
                                         title: product.name,
                                         image: product.image || "/placeholder.jpg",
                                         price: parseFloat(product.price) || 0,
-                                        vendor: product.vendor?.name || "Boutique Officielle"
+                                        vendor: product.vendor?.name || "Boutique Officielle",
+                                        vendorSlug: product.vendor?.slug,
+                                        salePrice: parseFloat(product.salePrice) || 0
                                     })}
                                 />
                             ))}

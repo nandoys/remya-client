@@ -2,6 +2,7 @@
 
 import ProductCard from "@/components/product/ProductCard";
 import Pagination from "@/components/ui/Pagination";
+import { useCart } from "@/lib/context/CartContext";
 import { getNewProducts } from "@/lib/api";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
@@ -10,6 +11,7 @@ import { Product } from "@/types/product";
 import { Meta } from "@/types/common";
 
 export default function NewProductsPage() {
+    const { addToCart } = useCart();
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
@@ -78,6 +80,15 @@ export default function NewProductsPage() {
                                     vendor={product.vendor?.name || "Vendeur"}
                                     price={parseFloat(String(product.price))}
                                     salePrice={product.salePrice ? parseFloat(String(product.salePrice)) : undefined}
+                                    onAddToCart={() => addToCart({
+                                        id: product.id,
+                                        title: product.name,
+                                        image: product.image || "https://via.placeholder.com/300x300?text=No+Image",
+                                        price: parseFloat(String(product.price)),
+                                        vendor: product.vendor?.name || "Vendeur",
+                                        vendorSlug: product.vendor?.slug,
+                                        salePrice: product.salePrice ? parseFloat(String(product.salePrice)) : parseFloat(String(product.price))
+                                    })}
                                 />
                             ))}
                             {products.length === 0 && (

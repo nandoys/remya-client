@@ -65,6 +65,9 @@ export default function Header() {
                     </div>
                     <div className="flex items-center gap-4">
                         <Link href="#">Vendre sur GrandMax</Link>
+                        <Link href="/orders">
+                            <span>Mes Commandes</span>
+                        </Link>
                         <Link href="/order/track">
                             <span>Suivre ma commande</span>
                         </Link>
@@ -132,7 +135,7 @@ export default function Header() {
                         ) : (
                             <Link href="/register" className="flex items-center space-x-1 hover:text-grandmax-blue">
                                 <User size={20} />
-                                <span className="hidden md:inline text-sm">S'inscrire</span>
+                                <span className="hidden md:inline text-sm">S'inscrire / Se connecter</span>
                             </Link>
                         )}
 
