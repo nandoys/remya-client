@@ -163,7 +163,7 @@ export interface MeResponse {
 
 export async function loginCustomer(username: string, password: string): Promise<TokenResponse | { error: string }> {
     try {
-        const response = await fetch("https://grandmaxinfinity.com/wp-json/jwt-auth/v1/token", {
+        const response = await fetch("https://api.grandmaxinfinity.com/wp-json/jwt-auth/v1/token", {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
