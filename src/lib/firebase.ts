@@ -12,22 +12,26 @@ const firebaseConfig = {
 };
 
 // Initialize Firebase
-let app: FirebaseApp;
-let auth: Auth;
+let app: FirebaseApp | undefined;
+let auth: Auth | undefined;
 let appCheck: AppCheck | undefined;
 
-if (getApps().length === 0) {
-    app = initializeApp(firebaseConfig);
-} else {
-    app = getApp();
-}
+if (firebaseConfig.apiKey) {
+    if (getApps().length === 0) {
+        app = initializeApp(firebaseConfig);
+    } else {
+        app = getApp();
+    }
 
-auth = getAuth(app);
+    auth = getAuth(app);
+} else {
+    console.warn("Firebase API Key is missing. Firebase services will not be available.");
+}
 
 
 // Initialize App Check (client-side only)
 // Note: You must enable App Check in the Firebase Console and register your site key.
-if (typeof window !== "undefined" && process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY) {
+if (typeof window !== "undefined" && process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY && app) {
     try {
         appCheck = initializeAppCheck(app, {
             provider: new ReCaptchaV3Provider(process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY),
