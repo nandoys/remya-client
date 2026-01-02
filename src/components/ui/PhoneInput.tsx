@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { ChevronDown, Phone } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { COUNTRIES } from "@/lib/constants/country";
 
 
@@ -167,7 +167,7 @@ export default function PhoneInput({
                                     onClick={() => setIsOpen(false)}
                                     className="p-1 hover:bg-gray-100 rounded-full"
                                 >
-                                    <Phone className="h-5 w-5 rotate-45 text-gray-400" />
+                                    <X className="h-5 w-5 text-gray-400" />
                                     {/* Using Phone rotated just for a quick 'X' visual, or I could use X from lucide-react if I import it */}
                                 </button>
                             </div>

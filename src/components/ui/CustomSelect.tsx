@@ -9,6 +9,7 @@ export interface SelectionOption {
     price?: number;
     available?: boolean;
     description?: string;
+    icon?: React.ReactNode;
 }
 
 interface CustomSelectProps {
@@ -100,6 +101,7 @@ export default function CustomSelect({
                     <span className="truncate">
                         {selectedOption ? (
                             <span className="flex items-center gap-2">
+                                {selectedOption.icon && <span className="flex-shrink-0">{selectedOption.icon}</span>}
                                 <span className="font-medium text-gray-900">{selectedOption.label}</span>
                                 {selectedOption.price !== undefined && (
                                     <span className="text-gray-500 font-normal">
@@ -130,6 +132,7 @@ export default function CustomSelect({
                             >
                                 <div className="flex flex-col">
                                     <span className="flex items-center gap-2">
+                                        {opt.icon && <span className="flex-shrink-0">{opt.icon}</span>}
                                         {opt.label}
                                         {opt.available === false && (
                                             <span className="text-[10px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded leading-none font-bold uppercase tracking-wider">
@@ -201,7 +204,7 @@ export default function CustomSelect({
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <p className="text-xs text-gray-500">
-                                                    {opt.description || (opt.price !== undefined && opt.price > 0 ? "Abonnement trimestriel (90 jours)" : "Accès standard illimité")}
+                                                    {opt.description || (opt.price !== undefined ? (opt.price > 0 ? "Abonnement trimestriel (90 jours)" : "Accès standard illimité") : "")}
                                                 </p>
                                                 {opt.available === false && (
                                                     <span className="bg-red-100 text-red-600 text-[9px] font-black px-1.5 py-0.5 rounded leading-none flex items-center gap-0.5">

@@ -5,7 +5,7 @@ import { useOrder } from "@/lib/context/OrderContext";
 import { useAuth, ProfileType } from "@/lib/context/AuthContext";
 import { useRouter, useSearchParams } from "next/navigation";
 import { calculateDistance, calculateShippingCost, VENDOR_LOCATIONS } from "@/lib/shipping";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { MapPin, AlertCircle, User, Mail, Phone, Home, ArrowRight, X } from "lucide-react";
 import PhoneInput from "@/components/ui/PhoneInput";
 import PasswordInput from "@/components/ui/PasswordInput";
@@ -37,22 +37,53 @@ function CheckoutContent() {
     const [shippingCosts, setShippingCosts] = useState<Record<string, number>>({});
     const [loadingLocation, setLoadingLocation] = useState(false);
 
-    // Form State - Extended for Registration
+    // Form State - Extended for Registration & Billing & Shipping
     const [formData, setFormData] = useState({
         firstName: "",
         lastName: "",
         email: "",
         phone: "",
-        address: "",
+        
         password: "", // New
-        profileType: "ssid" as ProfileType // Default
+        profileType: "ssid" as ProfileType, // Default
+
+        // Billing Details (WooCommerce Standard)
+        billingFirstName: "",
+        billingLastName: "",
+        billingCountry: "CD", // Default DR Congo 
+        billingAddress1: "",
+        billingAddress2: "",
+        billingCity: "",
+        billingState: "Kinshasa", // Default
+        billingPostcode: "",
+        billingCompany: "",
+
+        // Shipping Details
+        shippingFirstName: "",
+        shippingLastName: "",
+        shippingCompany: "",
+        shippingCountry: "CD",
+        shippingAddress1: "",
+        shippingAddress2: "",
+        shippingCity: "",
+        shippingState: "Kinshasa",
+        shippingPostcode: "",
+
+        // Optional Contact Details
+        billingEmail: "",
+        billingPhone: "",
+        shippingEmail: "",
+        shippingPhone: ""
     });
+
+    const [shipToDifferentAddress, setShipToDifferentAddress] = useState(false);
 
     const [coordsAddress, setCoordsAddress] = useState("");
     const [isAuthenticating, setIsAuthenticating] = useState(false);
     const [authMode, setAuthMode] = useState<'login' | 'register'>('register');
     const [authError, setAuthError] = useState<string | null>(null);
 
+    // ... (keep existing maps code) ...
     // Google Maps Loader
     const { isLoaded, loadError } = useJsApiLoader({
         id: 'google-map-script',
@@ -83,10 +114,10 @@ function CheckoutContent() {
         if (user) {
             setFormData(prev => ({
                 ...prev,
-                firstName: user.firstName,
-                lastName: user.lastName,
-                email: user.email,
-                phone: user.phone,
+                billingFirstName: user.firstName,
+                billingLastName: user.lastName,
+                billingEmail: user.email,
+                billingPhone: user.phone,
                 profileType: user.profileType
             }));
         }
@@ -104,6 +135,7 @@ function CheckoutContent() {
         if (authError) setAuthError(null);
     };
 
+    // ... (keep existing map handlers & geolocation) ...
     const handleMapClick = (e: google.maps.MapMouseEvent) => {
         if (e.latLng) {
             const lat = e.latLng.lat();
@@ -123,44 +155,135 @@ function CheckoutContent() {
     }
 
     // Geolocation logic
+    const handleManualLocation = (retryLowAccuracy = false) => {
+        setLoadingLocation(true);
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const { latitude, longitude } = position.coords;
+                    const pos = { lat: latitude, lng: longitude };
+                    setUserLocation(pos);
+                    setCoordsAddress(`Lat: ${latitude.toFixed(5)}, Lng: ${longitude.toFixed(5)}`);
+                    if (map) { map.panTo(pos); map.setZoom(16); }
+                    setLoadingLocation(false);
+                },
+                (error) => {
+                    console.error("Manual geolocation failed", error);
+
+                    // Retry with low accuracy if it was a timeout or unknown error and we haven't retried yet
+                    if (!retryLowAccuracy && (error.code === error.TIMEOUT || error.code === error.POSITION_UNAVAILABLE || !error.code)) {
+                        console.log("Retrying with low accuracy...");
+                        handleManualLocation(true);
+                        return;
+                    }
+
+                    let errorMessage = "Impossible de récupérer votre position.";
+                    switch (error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMessage = "Vous avez refusé la demande de géolocalisation. Veuillez l'activer dans les paramètres de votre navigateur.";
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMessage = "Les informations de localisation sont indisponibles. Assurez-vous que votre GPS est activé.";
+                            break;
+                        case error.TIMEOUT:
+                            errorMessage = "La demande de localisation a expiré. Veuillez réessayer.";
+                            break;
+                        default:
+                            errorMessage = `Une erreur inconnue est survenue (${error.message || "Code inconnu"}).`;
+                    }
+                    alert(errorMessage);
+                    setLoadingLocation(false);
+                },
+                {
+                    enableHighAccuracy: !retryLowAccuracy,
+                    timeout: retryLowAccuracy ? 10000 : 5000,
+                    maximumAge: 0
+                }
+            );
+        } else {
+            alert("La géolocalisation n'est pas supportée par votre navigateur.");
+            setLoadingLocation(false);
+        }
+    };
+
     useEffect(() => {
         if (isLoaded && !userLocation) {
-            setLoadingLocation(true);
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    (position) => {
-                        const { latitude, longitude } = position.coords;
-                        const pos = { lat: latitude, lng: longitude };
-                        setUserLocation(pos);
-                        setCoordsAddress(`Lat: ${latitude.toFixed(5)}, Lng: ${longitude.toFixed(5)}`);
-                        if (map) { map.panTo(pos); map.setZoom(15); }
-                        setLoadingLocation(false);
-                    },
-                    (error) => {
-                        // Fallback logic
-                        fetch("https://ipapi.co/json/")
-                            .then(res => res.json())
-                            .then(data => {
-                                if (data.latitude && data.longitude) {
-                                    const pos = { lat: data.latitude, lng: data.longitude };
-                                    setUserLocation(pos);
-                                    setCoordsAddress(`Lat: ${data.latitude}, Lng: ${data.longitude}`);
-                                    if (map) { map.panTo(pos); map.setZoom(13); }
-                                }
-                            })
-                            .finally(() => setLoadingLocation(false));
-                    }
-                );
-            } else {
-                // Fallback
-                fetch("https://ipapi.co/json/").then(res => res.json()).then(data => {
-                    if (data.latitude) setUserLocation({ lat: data.latitude, lng: data.longitude });
-                }).finally(() => setLoadingLocation(false));
-            }
+            // Fallback logic for initial load if needed, otherwise empty to respect privacy until action
         }
     }, [isLoaded, map]);
 
 
+    // Geocoding Logic
+    const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+    useEffect(() => {
+        if (!isLoaded || !map) return;
+
+        const geocodeAddress = async () => {
+            const geocoder = new google.maps.Geocoder();
+
+            // Determine active address fields
+            const activeAddress = shipToDifferentAddress ? {
+                address1: formData.shippingAddress1,
+                address2: formData.shippingAddress2,
+                city: formData.shippingCity,
+                state: formData.shippingState,
+                country: formData.shippingCountry,
+                postcode: formData.shippingPostcode
+            } : {
+                address1: formData.billingAddress1,
+                address2: formData.billingAddress2,
+                city: formData.billingCity,
+                state: formData.billingState,
+                country: formData.billingCountry,
+                postcode: formData.billingPostcode
+            };
+
+            // Basic validation: need at least address1, city, and country to try geocoding
+            if (!activeAddress.address1 || !activeAddress.city || !activeAddress.country) return;
+
+            const addressString = `${activeAddress.address1}, ${activeAddress.city}, ${activeAddress.country}`;
+
+            setLoadingLocation(true);
+
+            geocoder.geocode({ address: addressString }, (results, status) => {
+                setLoadingLocation(false);
+                if (status === "OK" && results && results[0]) {
+                    const location = results[0].geometry.location;
+                    const pos = { lat: location.lat(), lng: location.lng() };
+
+                    setUserLocation(pos);
+                    setCoordsAddress(results[0].formatted_address); // Use formatted address from Google
+
+                    map.panTo(pos);
+                    map.setZoom(16);
+                } else {
+                    console.warn("Geocoding failed due to: " + status);
+                    // Don't clear userLocation here to allow manual map adjustment if geocoding fails
+                }
+            });
+        };
+
+        // Debounce
+        if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+
+        debounceTimerRef.current = setTimeout(() => {
+            geocodeAddress();
+        }, 1500); // 1.5s debounce
+
+        return () => {
+            if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+        };
+
+    }, [
+        isLoaded,
+        map,
+        shipToDifferentAddress,
+        formData.billingAddress1, formData.billingCity, formData.billingCountry, formData.billingState, // Billing deps
+        formData.shippingAddress1, formData.shippingCity, formData.shippingCountry, formData.shippingState // Shipping deps
+    ]);
+
+    // Update shipping costs when location changes
     useEffect(() => {
         if (userLocation) {
             const newCosts: Record<string, number> = {};
@@ -186,24 +309,30 @@ function CheckoutContent() {
 
     const grandTotal = totalPrice + totalShipping + profilePrice;
 
-    // Validation: Require Password if not authenticated
-    const isFormValid = userLocation && (
-        isAuthenticated ||
-        (authMode === 'register'
-            ? (formData.firstName && formData.lastName && formData.email && formData.phone && formData.password)
-            : (formData.email && formData.password))
+    // Validation
+    const isBillingValid = formData.billingAddress1 && formData.billingCity && formData.billingCountry;
+    const isShippingValid = !shipToDifferentAddress || (formData.shippingAddress1 && formData.shippingCity && formData.shippingCountry && formData.shippingFirstName && formData.shippingLastName);
+
+    const isIdentityValid = isAuthenticated || (
+        authMode === 'register' ?
+            (formData.firstName && formData.lastName && formData.email && formData.phone && formData.password) :
+            (formData.email && formData.password)
     );
+    // If NOT authenticated, we only validate identity.
+    // If authenticated, we require full form (Location + Billing + Shipping).
+    const isFormValid = isAuthenticated
+        ? (userLocation && isIdentityValid && isBillingValid && isShippingValid)
+        : isIdentityValid;
 
     if (loadError) return <div className="p-8 text-center text-red-500">Error loading Google Maps.</div>;
 
     const handleCheckout = async () => {
-        if (!userLocation || !isFormValid) return;
+        if (!isFormValid) return;
 
         // 1. Authenticate if Guest
         if (!isAuthenticated) {
             setIsAuthenticating(true);
             setAuthError(null);
-            // Simulate Recaptcha V3 Check
             console.log("Validating Recaptcha v3...");
 
             if (authMode === 'register') {
@@ -223,9 +352,19 @@ function CheckoutContent() {
                     return;
                 }
             }
+
+            // Stop here if we just authenticated.
+            setIsAuthenticating(false);
+            return;
         }
 
-        // 2. Create Order
+        // 2. Pre-check for Address (Double check)
+        if (!userLocation && isAuthenticated) {
+            alert("Veuillez définir le lieu de livraison.");
+            return;
+        }
+
+        // 3. Create Order
         const subOrders = Object.entries(itemsByVendor).map(([vendor, items]) => ({
             vendorName: vendor,
             items: items,
@@ -238,11 +377,33 @@ function CheckoutContent() {
                 totalPrice: grandTotal,
                 subOrders,
                 customer: {
-                    firstName: formData.firstName,
-                    lastName: formData.lastName,
-                    email: formData.email,
-                    phone: formData.phone,
-                    location: userLocation
+                    location: userLocation,
+                    billing: {
+                        firstName: formData.billingFirstName,
+                        lastName: formData.billingLastName,
+                        company: formData.billingCompany,
+                        address1: formData.billingAddress1,
+                        address2: formData.billingAddress2,
+                        city: formData.billingCity,
+                        state: formData.billingState,
+                        postcode: formData.billingPostcode,
+                        country: formData.billingCountry,
+                        email: formData.billingEmail || formData.email,
+                        phone: formData.billingPhone || formData.phone
+                    },
+                    shipping: {
+                        firstName: shipToDifferentAddress ? formData.shippingFirstName : formData.billingFirstName,
+                        lastName: shipToDifferentAddress ? formData.shippingLastName : formData.billingLastName,
+                        company: shipToDifferentAddress ? formData.shippingCompany : formData.billingCompany,
+                        address1: shipToDifferentAddress ? formData.shippingAddress1 : formData.billingAddress1,
+                        address2: shipToDifferentAddress ? formData.shippingAddress2 : formData.billingAddress2,
+                        city: shipToDifferentAddress ? formData.shippingCity : formData.billingCity,
+                        state: shipToDifferentAddress ? formData.shippingState : formData.billingState,
+                        postcode: shipToDifferentAddress ? formData.shippingPostcode : formData.billingPostcode,
+                        country: shipToDifferentAddress ? formData.shippingCountry : formData.billingCountry,
+                        email: shipToDifferentAddress ? formData.shippingEmail : (formData.billingEmail || formData.email),
+                        phone: shipToDifferentAddress ? formData.shippingPhone : (formData.billingPhone || formData.phone)
+                    }
                 }
             }, token);
 
@@ -263,191 +424,439 @@ function CheckoutContent() {
             <h1 className="text-3xl font-bold mb-8 text-center">Finaliser votre commande</h1>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* Left Column */}
+                {/* Left Column (Forms) */}
                 <div className="space-y-6">
                     {/* Identity / Registration */}
-                    <div className="bg-white p-6 rounded-lg shadow-sm border-t-4 border-grandmax-blue">
-                        <h2 className="text-xl font-bold mb-6 flex items-center gap-2 border-b pb-2">
-                            <User className="text-grandmax-blue" />
-                            {isAuthenticated ? "Compte Connecté" : "Création de Compte"}
-                        </h2>
 
-                        {!isAuthenticated && (
-                            <>
-                                <div className="flex p-1 bg-gray-100 rounded-lg mb-6">
-                                    <button
-                                        onClick={() => setAuthMode('register')}
-                                        className={`flex-1 py-2 text-sm font-bold rounded-md transition ${authMode === 'register' ? 'bg-white text-grandmax-blue shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-                                    >
-                                        Inscription
-                                    </button>
-                                    <button
-                                        onClick={() => setAuthMode('login')}
-                                        className={`flex-1 py-2 text-sm font-bold rounded-md transition ${authMode === 'login' ? 'bg-white text-grandmax-blue shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-                                    >
-                                        Connexion
-                                    </button>
-                                </div>
-                                <div className="mb-6 p-3 bg-blue-50 text-sm text-blue-800 rounded border border-blue-100 text-center">
-                                    {authMode === 'register' ? "Créez un compte pour suivre votre commande." : "Connectez-vous pour finaliser plus vite."}
-                                </div>
-                            </>
-                        )}
-
-                        {/* Auth Error Banner */}
-                        {authError && (
-                            <div className="mb-6 rounded-md bg-red-50 p-4 border border-red-200">
-                                <div className="flex">
-                                    <div className="flex-shrink-0">
-                                        <AlertCircle className="h-5 w-5 text-red-400" aria-hidden="true" />
-                                    </div>
-                                    <div className="ml-3 flex-1">
-                                        <p className="text-sm font-medium text-red-800">
-                                            {authError}
-                                        </p>
-                                    </div>
-                                    <div className="ml-auto pl-3">
+                    {!isAuthenticated && (
+                        <div className="bg-white p-6 rounded-lg shadow-sm border-t-4 border-grandmax-blue">
+                            {/* ... Identity Form Content ... */}
+                            {!isAuthenticated && (
+                                <>
+                                    <div className="flex p-1 bg-gray-100 rounded-lg mb-6">
                                         <button
-                                            type="button"
-                                            onClick={() => setAuthError(null)}
-                                            className="inline-flex rounded-md bg-red-50 p-1.5 text-red-500 hover:bg-red-100"
+                                            onClick={() => setAuthMode('register')}
+                                            className={`flex-1 py-2 text-sm font-bold rounded-md transition ${authMode === 'register' ? 'bg-white text-grandmax-blue shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
                                         >
-                                            <span className="sr-only">Fermer</span>
-                                            <X className="h-5 w-5" aria-hidden="true" />
+                                            Inscription
                                         </button>
+                                        <button
+                                            onClick={() => setAuthMode('login')}
+                                            className={`flex-1 py-2 text-sm font-bold rounded-md transition ${authMode === 'login' ? 'bg-white text-grandmax-blue shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                                        >
+                                            Connexion
+                                        </button>
+                                    </div>
+                                    <div className="mb-6 p-3 bg-blue-50 text-sm text-blue-800 rounded border border-blue-100 text-center">
+                                        {authMode === 'register' ? "Créez un compte pour suivre votre commande." : "Connectez-vous pour finaliser plus vite."}
+                                    </div>
+                                </>
+                            )}
+
+                            {/* Auth Error Banner */}
+                            {authError && (
+                                <div className="mb-6 rounded-md bg-red-50 p-4 border border-red-200">
+                                    <div className="flex">
+                                        <div className="flex-shrink-0">
+                                            <AlertCircle className="h-5 w-5 text-red-400" aria-hidden="true" />
+                                        </div>
+                                        <div className="ml-3 flex-1">
+                                            <p className="text-sm font-medium text-red-800">
+                                                {authError}
+                                            </p>
+                                        </div>
+                                        <div className="ml-auto pl-3">
+                                            <button
+                                                type="button"
+                                                onClick={() => setAuthError(null)}
+                                                className="inline-flex rounded-md bg-red-50 p-1.5 text-red-500 hover:bg-red-100"
+                                            >
+                                                <span className="sr-only">Fermer</span>
+                                                <X className="h-5 w-5" aria-hidden="true" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {(!isAuthenticated && authMode === 'register') && (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Prénom</label>
+                                        <input
+                                            type="text"
+                                            name="firstName"
+                                            value={formData.firstName}
+                                            onChange={handleInputChange}
+                                            disabled={isAuthenticated}
+                                            className="w-full p-2 border rounded-md bg-gray-50 focus:ring-1 focus:ring-grandmax-blue outline-none disabled:text-gray-500"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Nom</label>
+                                        <input
+                                            type="text"
+                                            name="lastName"
+                                            value={formData.lastName}
+                                            onChange={handleInputChange}
+                                            disabled={isAuthenticated}
+                                            className="w-full p-2 border rounded-md bg-gray-50 focus:ring-1 focus:ring-grandmax-blue outline-none disabled:text-gray-500"
+                                        />
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className={`grid grid-cols-1 ${!isAuthenticated && authMode === 'register' ? 'md:grid-cols-2' : ''} gap-4 mb-4`}>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                                    <input
+                                        type="email" name="email" value={formData.email} onChange={handleInputChange} disabled={isAuthenticated}
+                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none disabled:text-gray-500"
+                                    />
+                                </div>
+                                {(authMode === 'register' && !isAuthenticated) && (
+                                    <div>
+                                        <PhoneInput
+                                            name="phone"
+                                            label="Téléphone"
+                                            value={formData.phone}
+                                            onChange={handlePhoneChange}
+                                            disabled={isAuthenticated}
+                                        />
+                                    </div>
+                                )}
+                            </div>
+
+                            {!isAuthenticated && (
+                                <>
+                                    <PasswordInput
+                                        name="password"
+                                        label="Mot de passe"
+                                        value={formData.password}
+                                        onChange={handleInputChange}
+                                        placeholder={authMode === 'register' ? "Créer un mot de passe" : "Entrez votre mot de passe"}
+                                        showLockIcon={false}
+                                    />
+                                    {authMode === 'register' && (
+                                        <>
+                                            <CustomSelect
+                                                name="profileType"
+                                                label="Type de Profil"
+                                                value={formData.profileType}
+                                                onChange={(val) => setFormData(prev => ({ ...prev, profileType: val as ProfileType }))}
+                                                options={profileTypes.length > 0 ? profileTypes : [
+                                                    { key: 'ssid', label: 'SSID (Réguliers)', price: 0, available: true },
+                                                    { key: 'bip', label: 'BIP (Privilégiés)', price: 10, available: false },
+                                                    { key: 'binom', label: 'BINOM (Premium)', price: 20, available: false },
+                                                ]}
+                                            />
+                                            <div className="mt-2 text-xs text-blue-600 flex gap-4">
+                                                <a href="/profile-types" className="hover:underline flex items-center gap-1 font-medium">
+                                                    Voir le détail des profils <ArrowRight size={12} />
+                                                </a>
+                                            </div>
+                                        </>
+                                    )}
+                                </>
+                            )}
+
+
+                            {/* Auth Button (Appears here for Guest) */}
+                            {!isAuthenticated && (
+                                <button
+                                    disabled={isAuthenticating}
+                                    onClick={handleCheckout}
+                                    className="w-full mt-6 bg-grandmax-blue text-white py-3 rounded-md font-bold text-lg hover:bg-blue-600 transition shadow-lg disabled:opacity-50 flex justify-center items-center gap-2"
+                                >
+                                    {isAuthenticating ? "Traitement..." : (authMode === 'register' ? "S'inscrire" : "Se connecter")}
+                                </button>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Billing Details - Visible only if Authenticated */}
+                    {isAuthenticated && (
+                        <div className="bg-white p-6 rounded-lg shadow-sm border-t-4 border-gray-700">
+                            <h2 className="text-xl font-bold mb-6 flex items-center gap-2 border-b pb-2 text-gray-800">
+                                <Home className="text-gray-700" />
+                                Détails de facturation
+                            </h2>
+
+                            <div className="space-y-4">
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Prénom</label>
+                                        <input
+                                            type="text" name="billingFirstName" value={formData.billingFirstName} onChange={handleInputChange}
+                                            className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Nom</label>
+                                        <input
+                                            type="text" name="billingLastName" value={formData.billingLastName} onChange={handleInputChange}
+                                            className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Email (Optionnel)</label>
+                                        <input
+                                            type="email" name="billingEmail" value={formData.billingEmail} onChange={handleInputChange}
+                                            className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                            placeholder="Pour la facturation"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Téléphone (Optionnel)</label>
+                                        <input
+                                            type="tel" name="billingPhone" value={formData.billingPhone} onChange={handleInputChange}
+                                            className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                            placeholder="Pour la facturation"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="col-span-1">
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Entreprise (Optionnel)</label>
+                                    <input
+                                        type="text" name="billingCompany" value={formData.billingCompany} onChange={handleInputChange}
+                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                    />
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Pays / Région</label>
+                                    <CustomSelect
+                                        name="billingCountry"
+                                        value={formData.billingCountry}
+                                        onChange={(value) => handleInputChange({ target: { name: 'billingCountry', value } } as any)}
+                                        options={[
+                                            { key: "CG", label: "Congo (Brazzaville)", icon: <span className="text-xl">🇨🇬</span>, description: "République du Congo" },
+                                            { key: "CD", label: "Congo (Kinshasa)", icon: <span className="text-xl">🇨🇩</span>, description: "République Démocratique du Congo" }
+                                        ]}
+                                        placeholder="Sélectionner un pays"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Adresse (Numéro, Rue et Quartier)</label>
+                                    <input
+                                        type="text" name="billingAddress1" value={formData.billingAddress1} onChange={handleInputChange}
+                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none mb-2"
+                                        placeholder="11, rue de la paix, prince de liège"
+                                    />
+                                    <input
+                                        type="text" name="billingAddress2" value={formData.billingAddress2} onChange={handleInputChange}
+                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                        placeholder="Appartement, suite, unité, etc. (optionnel)"
+                                    />
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Ville</label>
+                                        <input
+                                            type="text" name="billingCity" value={formData.billingCity} onChange={handleInputChange}
+                                            className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">État / Région (Optionnel)</label>
+                                        <input
+                                            type="text" name="billingStatestate" value={formData.billingState} onChange={handleInputChange}
+                                            className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Code postal (Optionnel)</label>
+                                        <input
+                                            type="text" name="billingPostcode" value={formData.billingPostcode} onChange={handleInputChange}
+                                            className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                        />
                                     </div>
                                 </div>
                             </div>
-                        )}
+                        </div>
+                    )}
 
-                        {(isAuthenticated || authMode === 'register') && (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    {/* Shipping Checkbox */}
+                    {isAuthenticated && (
+                        <div className="mt-6 border-t pt-4">
+                            <label className="flex items-center gap-3 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={shipToDifferentAddress}
+                                    onChange={(e) => setShipToDifferentAddress(e.target.checked)}
+                                    className="w-5 h-5 text-grandmax-blue rounded focus:ring-grandmax-blue"
+                                />
+                                <span className="font-bold text-gray-900 uppercase">Expédier à une adresse différente ?</span>
+                            </label>
+                        </div>
+                    )}
+
+                    {/* Shipping Details - Conditional */}
+                    {shipToDifferentAddress && (
+                        <div className="bg-white p-6 rounded-lg shadow-sm border-t-4 border-gray-700 animate-in slide-in-from-top-2">
+                            <h3 className="text-lg font-bold text-gray-800 mb-4">Détails de livraison</h3>
+
+                            <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Prénom</label>
                                     <input
-                                        type="text"
-                                        name="firstName"
-                                        value={formData.firstName}
-                                        onChange={handleInputChange}
-                                        disabled={isAuthenticated}
-                                        className="w-full p-2 border rounded-md bg-gray-50 focus:ring-1 focus:ring-grandmax-blue outline-none disabled:text-gray-500"
+                                        type="text" name="shippingFirstName" value={formData.shippingFirstName} onChange={handleInputChange}
+                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none"
                                     />
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Nom</label>
                                     <input
-                                        type="text"
-                                        name="lastName"
-                                        value={formData.lastName}
-                                        onChange={handleInputChange}
-                                        disabled={isAuthenticated}
-                                        className="w-full p-2 border rounded-md bg-gray-50 focus:ring-1 focus:ring-grandmax-blue outline-none disabled:text-gray-500"
+                                        type="text" name="shippingLastName" value={formData.shippingLastName} onChange={handleInputChange}
+                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none"
                                     />
                                 </div>
                             </div>
-                        )}
 
-                        <div className={`grid grid-cols-1 ${isAuthenticated || authMode === 'register' ? 'md:grid-cols-2' : ''} gap-4 mb-4`}>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                                <input
-                                    type="email" name="email" value={formData.email} onChange={handleInputChange} disabled={isAuthenticated}
-                                    className="w-full p-2 border rounded-md bg-gray-50 outline-none disabled:text-gray-500"
-                                />
-                            </div>
-                            {(isAuthenticated || authMode === 'register') && (
+                            <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <PhoneInput
-                                        name="phone"
-                                        label="Téléphone"
-                                        value={formData.phone}
-                                        onChange={handlePhoneChange}
-                                        disabled={isAuthenticated}
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Email (Optionnel)</label>
+                                    <input
+                                        type="email" name="shippingEmail" value={formData.shippingEmail} onChange={handleInputChange}
+                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                        placeholder="Pour la livraison"
                                     />
                                 </div>
-                            )}
-                        </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Téléphone (Optionnel)</label>
+                                    <input
+                                        type="tel" name="shippingPhone" value={formData.shippingPhone} onChange={handleInputChange}
+                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                        placeholder="Pour la livraison"
+                                    />
+                                </div>
+                            </div>
 
-                        {!isAuthenticated && (
-                            <>
-                                <PasswordInput
-                                    name="password"
-                                    label="Mot de passe"
-                                    value={formData.password}
-                                    onChange={handleInputChange}
-                                    placeholder={authMode === 'register' ? "Créer un mot de passe" : "Entrez votre mot de passe"}
-                                    showLockIcon={false}
+                            <div className="col-span-1">
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Entreprise (Optionnel)</label>
+                                <input
+                                    type="text" name="shippingCompany" value={formData.shippingCompany} onChange={handleInputChange}
+                                    className="w-full p-2 border rounded-md bg-gray-50 outline-none"
                                 />
-                                {authMode === 'register' && (
-                                    <>
-                                        <CustomSelect
-                                            name="profileType"
-                                            label="Type de Profil"
-                                            value={formData.profileType}
-                                            onChange={(val) => setFormData(prev => ({ ...prev, profileType: val as ProfileType }))}
-                                            options={profileTypes.length > 0 ? profileTypes : [
-                                                { key: 'ssid', label: 'SSID (Réguliers)', price: 0, available: true },
-                                                { key: 'bip', label: 'BIP (Privilégiés)', price: 10, available: false },
-                                                { key: 'binom', label: 'BINOM (Premium)', price: 20, available: false },
-                                            ]}
-                                        />
-                                        <div className="mt-2 text-xs text-blue-600 flex gap-4">
-                                            <a href="/profile-types" className="hover:underline flex items-center gap-1 font-medium">
-                                                Voir le détail des profils <ArrowRight size={12} />
-                                            </a>
-                                        </div>
-                                    </>
-                                )}
-                            </>
-                        )}
+                            </div>
 
-                        <div className="mt-4">
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Adresse (Ligne 1)</label>
-                            <input
-                                type="text" name="address" value={formData.address} onChange={handleInputChange}
-                                className="w-full p-2 border rounded-md bg-gray-50 outline-none"
-                                placeholder="Numéro, Rue, Quartier..."
-                            />
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Pays / Région</label>
+                                <CustomSelect
+                                    name="shippingCountry"
+                                    value={formData.shippingCountry}
+                                    onChange={(value) => handleInputChange({ target: { name: 'shippingCountry', value } } as any)}
+                                    options={[
+                                        { key: "CG", label: "Congo (Brazzaville)", icon: <span className="text-xl">🇨🇬</span>, description: "République du Congo" },
+                                        { key: "CD", label: "Congo (Kinshasa)", icon: <span className="text-xl">🇨🇩</span>, description: "République Démocratique du Congo" }
+                                    ]}
+                                    placeholder="Sélectionner un pays"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Adresse (Numéro, Rue et Quartier)</label>
+                                <input
+                                    type="text" name="shippingAddress1" value={formData.shippingAddress1} onChange={handleInputChange}
+                                    className="w-full p-2 border rounded-md bg-gray-50 outline-none mb-2"
+                                    placeholder="11, rue de la paix, prince de liège"
+                                />
+                                <input
+                                    type="text" name="shippingAddress2" value={formData.shippingAddress2} onChange={handleInputChange}
+                                    className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                    placeholder="Appartement, suite, unité, etc. (optionnel)"
+                                />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Ville</label>
+                                    <input
+                                        type="text" name="shippingCity" value={formData.shippingCity} onChange={handleInputChange}
+                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">État / Région (Optionnel)</label>
+                                    <input
+                                        type="text" name="shippingState" value={formData.shippingState} onChange={handleInputChange}
+                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Code postal (Optionnel)</label>
+                                <input
+                                    type="text" name="shippingPostcode" value={formData.shippingPostcode} onChange={handleInputChange}
+                                    className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                />
+                            </div>
                         </div>
-                    </div>
+                    )}
 
                     {/* Map */}
-                    <div className="bg-white p-6 rounded-lg shadow-sm">
-                        <h2 className="text-xl font-bold mb-6 flex items-center gap-2 border-b pb-2">
-                            <MapPin className="text-grandmax-blue" />
-                            Position de Livraison <span className="text-xs font-normal text-gray-500 ml-auto">(Obligatoire)</span>
-                        </h2>
-                        <div className="rounded-md overflow-hidden border border-gray-200 mb-4 h-[300px] relative">
-                            {isLoaded ? (
-                                <GoogleMap
-                                    mapContainerStyle={{ width: '100%', height: '100%' }}
-                                    center={userLocation || center}
-                                    zoom={14}
-                                    onLoad={onLoad}
-                                    onUnmount={onUnmount}
-                                    onClick={handleMapClick}
-                                    options={{ streetViewControl: false, mapTypeControl: false }}
+                    {isAuthenticated && (
+                        <div className="bg-white p-6 rounded-lg shadow-sm">
+                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
+                                <h2 className="text-xl font-bold flex items-center gap-2">
+                                    <MapPin className="text-grandmax-blue" />
+                                    Lieu de Livraison <span className="text-xs font-normal text-gray-500 hidden sm:inline">(Sur la carte)</span>
+                                </h2>
+                                <button
+                                    onClick={() => handleManualLocation(false)}
+                                    className="text-sm bg-blue-50 text-grandmax-blue px-3 py-1.5 rounded-full font-medium hover:bg-blue-100 transition flex items-center gap-1"
                                 >
-                                    {userLocation && <Marker position={userLocation} draggable={true} onDragEnd={handleDragEnd} />}
-                                </GoogleMap>
-                            ) : <div className="h-full flex items-center justify-center text-gray-400">Chargement de la carte...</div>}
-                            {loadingLocation && (
-                                <div className="absolute inset-0 bg-white/50 flex items-center justify-center z-20">
-                                    <span className="text-grandmax-blue font-bold">Localisation en cours...</span>
-                                </div>
+                                    <MapPin size={14} /> Utiliser ma position
+                                </button>
+                            </div>
+
+                            <p className="text-sm text-gray-600 mb-4 bg-yellow-50 p-2 rounded border border-yellow-100">
+                                💡 <strong>Astuce :</strong> Vous pouvez déplacer le marqueur rouge 📍 sur la carte pour préciser votre position exacte.
+                            </p>
+
+                            <div className="rounded-md overflow-hidden border border-gray-200 mb-4 h-[300px] relative">
+                                {isLoaded ? (
+                                    <GoogleMap
+                                        mapContainerStyle={{ width: '100%', height: '100%' }}
+                                        center={userLocation || center}
+                                        zoom={14}
+                                        onLoad={onLoad}
+                                        onUnmount={onUnmount}
+                                        onClick={handleMapClick}
+                                        options={{ streetViewControl: false, mapTypeControl: false }}
+                                    >
+                                        {userLocation && <Marker position={userLocation} draggable={true} onDragEnd={handleDragEnd} />}
+                                    </GoogleMap>
+                                ) : <div className="h-full flex items-center justify-center text-gray-400">Chargement de la carte...</div>}
+                                {loadingLocation && (
+                                    <div className="absolute inset-0 bg-white/50 flex items-center justify-center z-20">
+                                        <span className="text-grandmax-blue font-bold">Localisation en cours...</span>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="flex gap-2 items-center bg-gray-50 p-3 rounded-md border text-sm text-gray-600">
+                                <MapPin size={16} className="text-grandmax-blue shrink-0" />
+                                <span className="font-mono">{coordsAddress || "Aucune position sélectionnée"}</span>
+                            </div>
+                            {!userLocation && (
+                                <p className="text-xs text-orange-600 mt-2 flex items-center gap-1">
+                                    <AlertCircle size={12} />
+                                    Veuillez cliquer sur la carte ou autoriser la géolocalisation.
+                                </p>
                             )}
                         </div>
-                        <div className="flex gap-2 items-center bg-gray-50 p-3 rounded-md border text-sm text-gray-600">
-                            <MapPin size={16} className="text-grandmax-blue shrink-0" />
-                            <span className="font-mono">{coordsAddress || "Aucune position sélectionnée"}</span>
-                        </div>
-                        {!userLocation && (
-                            <p className="text-xs text-orange-600 mt-2 flex items-center gap-1">
-                                <AlertCircle size={12} />
-                                Veuillez cliquer sur la carte ou autoriser la géolocalisation.
-                            </p>
-                        )}
-                    </div>
+                    )}
                 </div>
 
                 {/* Right Column: Order Summary */}
@@ -494,16 +903,18 @@ function CheckoutContent() {
                             <span className="text-grandmax-blue">${grandTotal.toLocaleString()}</span>
                         </div>
 
-                        <button
-                            disabled={!isFormValid || isAuthenticating}
-                            onClick={handleCheckout}
-                            className="w-full bg-grandmax-blue text-white py-4 rounded-md font-bold text-lg hover:bg-blue-600 transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center gap-2"
-                        >
-                            {isAuthenticating ? "Traitement..." : (isAuthenticated ? "Payer Maintenant" : (authMode === 'register' ? "S'inscrire & Payer" : "Se connecter & Payer"))}
-                        </button>
-                        {!isFormValid && (
+                        {isAuthenticated && (
+                            <button
+                                disabled={!isFormValid || isAuthenticating}
+                                onClick={handleCheckout}
+                                className="w-full bg-grandmax-blue text-white py-4 rounded-md font-bold text-lg hover:bg-blue-600 transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center gap-2"
+                            >
+                                {isAuthenticating ? "Traitement..." : "Payer Maintenant"}
+                            </button>
+                        )}
+                        {!isFormValid && isAuthenticated && (
                             <p className="text-xs text-center text-red-500 mt-2">
-                                {!userLocation ? "Veuillez définir le lieu de livraison." : "Veuillez remplir tous les champs obligatoires."}
+                                {!userLocation ? "Veuillez définir le lieu de livraison." : "Veuillez remplir tous les champs obligatoires (Position et Facturation)."}
                             </p>
                         )}
                     </div>
