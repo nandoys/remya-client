@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
-import { createOrderApi } from "@/lib/api";
+import { createOrderApi, getOrder } from "@/lib/api";
 import { Order, Orderstatus, CreateOrderPayload } from "@/types/order";
 
 interface OrderContextType {
@@ -116,28 +116,53 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
             const apiResult = await createOrderApi(payload, token);
 
             if (apiResult.success) {
-                const newOrder: Order = {
-                    id: String(apiResult.data),
-                    trackingCode: String(Math.floor(100000 + Math.random() * 900000)), // Generate random code
-                    customer: orderData.customer,
-                    totalPrice: orderData.totalPrice,
-                    createdAt: new Date(),
-                    subOrders: orderData.subOrders.map((so: any) => ({
-                        vendorName: so.vendorName,
-                        items: so.items,
-                        prepTimeRemaining: 15,
-                        delayRequested: false,
-                        pickedUp: false,
-                        status: 'PREPARING' // Start at PREPARING
-                    })),
-                    globalStatus: 'PREPARING',
-                    // Mock driver info
-                    driver: {
-                        name: "Jean Driver",
-                        phone: "+243 000 000 000",
-                        location: { lat: orderData.customer.location.lat + 0.01, lng: orderData.customer.location.lng + 0.01 }
+                const orderId = String(apiResult.data);
+                let newOrder: Order | null = null;
+
+                // Attempt to fetch the authoritative order from backend if we have a token
+                if (token) {
+                    try {
+                        const fetchedOrderResult = await getOrder(orderId, token);
+                        if (fetchedOrderResult.success && fetchedOrderResult.data) {
+                            // TODO: Ensure backend response shape matches Order type or map it
+                            // For now assuming the backend returns a structure compatible or we cast it
+                            // If backend returns a different structure, we might need a mapper function
+                            newOrder = fetchedOrderResult.data as Order;
+                        }
+                    } catch (err) {
+                        console.warn("Failed to fetch created order from backend, falling back to local construction", err);
                     }
-                };
+                }
+
+                if (!newOrder) {
+                    // Fallback to local construction if fetch failed or no token (guest)
+                    newOrder = {
+                        id: orderId,
+                        trackingCode: String(Math.floor(100000 + Math.random() * 900000)), // Generate random code
+                        customer: orderData.customer,
+                        totalPrice: orderData.totalPrice,
+                        createdAt: new Date(),
+                        subOrders: orderData.subOrders.map((so: any) => ({
+                            vendorName: so.vendorName,
+                            items: so.items,
+                            prepTimeRemaining: 15,
+                            delayRequested: false,
+                            pickedUp: false,
+                            status: 'PREPARING' // Start at PREPARING
+                        })),
+                        globalStatus: 'PREPARING',
+                        driver: {
+                            name: "",
+                            phone: "",
+                            location: { lat: 0, lng: 0 }
+                        }
+                    };
+                }
+
+                // Ensure dates are Date objects if they came from JSON
+                if (newOrder && typeof newOrder.createdAt === 'string') {
+                    newOrder.createdAt = new Date(newOrder.createdAt);
+                }
 
                 setOrders(prev => [newOrder, ...prev]);
                 return String(apiResult.data);

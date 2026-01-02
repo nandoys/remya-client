@@ -14,6 +14,7 @@ export default function Header() {
     const pathname = usePathname();
     const router = useRouter();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
     const [mounted, setMounted] = useState(false);
 
@@ -76,82 +77,119 @@ export default function Header() {
                 </div>
             </div>
 
+            {/* Mobile Search Bar - Visible when toggled */}
+
+
             {/* Main Header */}
             <div className="py-2 md:py-4">
-                <div className="max-w-[1400px] mx-auto px-4 flex items-center justify-between gap-4 md:gap-8">
-                    {/* Mobile Menu & Logo Container */}
-                    <div className="flex items-center gap-3">
-                        {isMobile && (
-                            <button
-                                onClick={() => setIsMenuOpen(true)}
-                                className="p-1 hover:bg-gray-100 rounded-lg lg:hidden"
-                                aria-label="Menu"
-                            >
-                                <Menu size={24} className="text-grandmax-dark" />
-                            </button>
-                        )}
-                        <Link href="/" className="flex items-center gap-2">
-                            <div className="text-xl md:text-2xl font-black text-grandmax-dark tracking-tighter">
-                                GRAND<span className="text-grandmax-blue">MAX</span><span className="text-grandmax-blue ml-1">∞</span>
-                            </div>
-                        </Link>
-                    </div>
+                <div className="max-w-[1400px] mx-auto px-4 flex flex-col gap-4">
+                    <div className="flex items-center justify-between gap-4 md:gap-8">
+                        {/* Mobile Menu & Logo Container */}
+                        <div className="flex items-center gap-3">
+                            {isMobile && (
+                                <button
+                                    onClick={() => setIsMenuOpen(true)}
+                                    className="p-1 hover:bg-gray-100 rounded-lg lg:hidden"
+                                    aria-label="Menu"
+                                >
+                                    <Menu size={24} className="text-grandmax-dark" />
+                                </button>
+                            )}
+                            <Link href="/" className="flex items-center gap-2">
+                                <div className="text-xl md:text-2xl font-black text-grandmax-dark tracking-tighter">
+                                    GRAND<span className="text-grandmax-blue">MAX</span><span className="text-grandmax-blue ml-1">∞</span>
+                                </div>
+                            </Link>
+                        </div>
 
-                    {/* Search Bar - Hidden on small mobile, visible on tablet/desktop */}
-                    <div className="flex-1 max-w-2xl relative hidden sm:block">
+                        {/* Search Bar - Hidden on small mobile, visible on tablet/desktop */}
+                        <div className="flex-1 max-w-2xl relative hidden sm:block">
+                            <form onSubmit={(e) => {
+                                e.preventDefault();
+                                const formData = new FormData(e.currentTarget);
+                                const query = formData.get("q") as string;
+                                if (query.trim()) {
+                                    router.push(`/search?q=${encodeURIComponent(query.trim())}`);
+                                }
+                            }}>
+                                <input
+                                    type="text"
+                                    name="q"
+                                    placeholder="Rechercher un produit..."
+                                    suppressHydrationWarning
+                                    className="w-full pl-4 pr-12 py-2 md:py-2.5 bg-gray-100 border-none rounded-full outline-none focus:ring-2 focus:ring-grandmax-blue/20 text-sm"
+                                />
+                                <button type="submit" className="absolute right-1 top-1 bottom-1 bg-grandmax-blue text-white rounded-full w-8 md:w-10 flex items-center justify-center hover:bg-blue-600 transition">
+                                    <Search size={18} />
+                                </button>
+                            </form>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="flex items-center gap-3 md:gap-6">
+                            {/* Mobile Search Icon */}
+                            <button
+                                className="sm:hidden p-1 hover:bg-gray-100 rounded-full"
+                                aria-label="Search"
+                                onClick={() => setIsSearchOpen(!isSearchOpen)}
+                            >
+                                <Search size={22} className="text-gray-700" />
+                            </button>
+
+                            {isAuthenticated ? (
+                                <Link href="/account" className="flex items-center space-x-1 hover:text-grandmax-blue">
+                                    <User size={20} />
+                                    <span className="hidden md:inline text-sm">Compte</span>
+                                </Link>
+                            ) : (
+                                <Link href="/register" className="flex items-center space-x-1 hover:text-grandmax-blue">
+                                    <User size={20} />
+                                    <span className="hidden md:inline text-sm">S'inscrire / Se connecter</span>
+                                </Link>
+                            )}
+
+                            <Link href="/cart" className="relative flex items-center space-x-1 hover:text-grandmax-blue">
+                                <div className="relative">
+                                    <ShoppingCart size={24} />
+                                    {totalItems > 0 && (
+                                        <span className="absolute -top-1 -right-1 bg-grandmax-red text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full">
+                                            {totalItems}
+                                        </span>
+                                    )}
+                                </div>
+                                <span className="hidden md:inline text-xs font-medium mt-1">Panier</span>
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Mobile Search Bar - Visible when toggled */}
+                {isSearchOpen && (
+                    <div className="px-4 pb-2 mt-2 sm:hidden animate-in slide-in-from-top-2 fade-in duration-200">
                         <form onSubmit={(e) => {
                             e.preventDefault();
                             const formData = new FormData(e.currentTarget);
                             const query = formData.get("q") as string;
                             if (query.trim()) {
                                 router.push(`/search?q=${encodeURIComponent(query.trim())}`);
+                                setIsSearchOpen(false);
                             }
                         }}>
-                            <input
-                                type="text"
-                                name="q"
-                                placeholder="Rechercher un produit..."
-                                suppressHydrationWarning
-                                className="w-full pl-4 pr-12 py-2 md:py-2.5 bg-gray-100 border-none rounded-full outline-none focus:ring-2 focus:ring-grandmax-blue/20 text-sm"
-                            />
-                            <button type="submit" className="absolute right-1 top-1 bottom-1 bg-grandmax-blue text-white rounded-full w-8 md:w-10 flex items-center justify-center hover:bg-blue-600 transition">
-                                <Search size={18} />
-                            </button>
+                            <div className="relative">
+                                <input
+                                    type="text"
+                                    name="q"
+                                    autoFocus
+                                    placeholder="Rechercher un produit..."
+                                    className="w-full pl-4 pr-12 py-2 bg-gray-100 border-none rounded-full outline-none focus:ring-2 focus:ring-grandmax-blue/20 text-sm"
+                                />
+                                <button type="submit" className="absolute right-1 top-1 bottom-1 bg-grandmax-blue text-white rounded-full w-8 flex items-center justify-center hover:bg-blue-600 transition">
+                                    <Search size={16} />
+                                </button>
+                            </div>
                         </form>
                     </div>
-
-                    {/* Actions */}
-                    <div className="flex items-center gap-3 md:gap-6">
-                        {/* Mobile Search Icon */}
-                        <button className="sm:hidden p-1 hover:bg-gray-100 rounded-full" aria-label="Search">
-                            <Search size={22} className="text-gray-700" />
-                        </button>
-
-                        {isAuthenticated ? (
-                            <Link href="/account" className="flex items-center space-x-1 hover:text-grandmax-blue">
-                                <User size={20} />
-                                <span className="hidden md:inline text-sm">Compte</span>
-                            </Link>
-                        ) : (
-                            <Link href="/register" className="flex items-center space-x-1 hover:text-grandmax-blue">
-                                <User size={20} />
-                                <span className="hidden md:inline text-sm">S'inscrire / Se connecter</span>
-                            </Link>
-                        )}
-
-                        <Link href="/cart" className="relative flex items-center space-x-1 hover:text-grandmax-blue">
-                            <div className="relative">
-                                <ShoppingCart size={24} />
-                                {totalItems > 0 && (
-                                    <span className="absolute -top-1 -right-1 bg-grandmax-red text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full">
-                                        {totalItems}
-                                    </span>
-                                )}
-                            </div>
-                            <span className="hidden md:inline text-xs font-medium mt-1">Panier</span>
-                        </Link>
-                    </div>
-                </div>
+                )}
             </div>
 
             {/* Navigation - Scrollable on mobile/tablet, mega-menu on desktop */}
