@@ -1,0 +1,18 @@
+{
+  "applinks": {
+    "apps": [
+      "H567C54BUD.com.grandmaxinfinity.grandmax"
+    ],
+    "details": [
+      {
+        "appID": "H567C54BUD.com.grandmaxinfinity.grandmax",
+        "paths": ["/inscription/kyc*", "/inscription/chauffeur*"]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": [
+      "H567C54BUD.com.grandmaxinfinity.grandmax"
+    ]
+  }
+}

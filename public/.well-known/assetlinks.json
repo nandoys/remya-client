@@ -1,0 +1,11 @@
+[
+    {
+        "relation": ["delegate_permission/common.handle_all_urls"],
+        "target": {
+          "namespace": "android_app",
+          "package_name": "com.grandmaxinfinity.grandmax",
+          "sha256_cert_fingerprints":
+            ["CC:B3:9E:9B:F1:65:97:FA:88:E0:A1:F8:E8:F3:25:15:69:2A:7F:0D:34:C2:33:66:F7:8F:F3:9A:34:1F:BA:A4"]
+        }
+    }
+]
