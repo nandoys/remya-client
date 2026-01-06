@@ -66,12 +66,16 @@ export default function Header() {
                     </div>
                     <div className="flex items-center gap-4">
                         <Link href="#">Vendre sur GrandMax</Link>
-                        <Link href="/orders">
-                            <span>Mes Commandes</span>
-                        </Link>
-                        <Link href="/order/track">
-                            <span>Suivre ma commande</span>
-                        </Link>
+                        {isAuthenticated && (
+                            <>
+                                <Link href="/orders">
+                                    <span>Mes Commandes</span>
+                                </Link>
+                                <Link href="/order/track">
+                                    <span>Suivre ma commande</span>
+                                </Link>
+                            </>
+                        )}
                         <Link href="#">Aide</Link>
                     </div>
                 </div>

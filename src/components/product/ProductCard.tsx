@@ -9,10 +9,12 @@ interface ProductProps {
     vendor: string;
     price: number;
     salePrice?: number;
+    lat?: number;
+    lng?: number;
     onAddToCart?: () => void;
 }
 
-export default function ProductCard({ id, name, image, vendor, price, salePrice, onAddToCart }: ProductProps) {
+export default function ProductCard({ id, name, image, vendor, price, salePrice, lat, lng, onAddToCart }: ProductProps) {
     return (
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex flex-col hover:shadow-md transition group">
             <Link href={`/product/${id}`} className="relative aspect-square mb-3 bg-gray-50 rounded-md overflow-hidden block">

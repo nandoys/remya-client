@@ -37,6 +37,8 @@ export interface Order {
         location: { lat: number; lng: number };
         phone: string;
     };
+    distanceKm?: number;
+    eta?: number;
 }
 
 

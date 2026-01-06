@@ -4,9 +4,9 @@ import { useCart } from "@/lib/context/CartContext";
 import { useOrder } from "@/lib/context/OrderContext";
 import { useAuth, ProfileType } from "@/lib/context/AuthContext";
 import { useRouter, useSearchParams } from "next/navigation";
-import { calculateDistance, calculateShippingCost, VENDOR_LOCATIONS } from "@/lib/shipping";
+import { getDeliveryQuote, DeliveryQuoteResponse } from "@/lib/api";
 import { useState, useEffect, useCallback, useRef } from "react";
-import { MapPin, AlertCircle, User, Mail, Phone, Home, ArrowRight, X } from "lucide-react";
+import { MapPin, AlertCircle, User, Mail, Phone, Home, ArrowRight, X, Loader2 } from "lucide-react";
 import PhoneInput from "@/components/ui/PhoneInput";
 import PasswordInput from "@/components/ui/PasswordInput";
 import CustomSelect from "@/components/ui/CustomSelect";
@@ -34,7 +34,8 @@ function CheckoutContent() {
     const searchParams = useSearchParams(); // Get URL params
 
     const [userLocation, setUserLocation] = useState<{ lat: number, lng: number } | null>(null);
-    const [shippingCosts, setShippingCosts] = useState<Record<string, number>>({});
+    const [deliveryQuote, setDeliveryQuote] = useState<DeliveryQuoteResponse['data'] | null>(null);
+    const [isCalculatingShipping, setIsCalculatingShipping] = useState(false);
     const [loadingLocation, setLoadingLocation] = useState(false);
 
     // Form State - Extended for Registration & Billing & Shipping
@@ -43,7 +44,7 @@ function CheckoutContent() {
         lastName: "",
         email: "",
         phone: "",
-        
+
         password: "", // New
         profileType: "ssid" as ProfileType, // Default
 
@@ -82,6 +83,7 @@ function CheckoutContent() {
     const [isAuthenticating, setIsAuthenticating] = useState(false);
     const [authMode, setAuthMode] = useState<'login' | 'register'>('register');
     const [authError, setAuthError] = useState<string | null>(null);
+    const [showErrors, setShowErrors] = useState(false);
 
     // ... (keep existing maps code) ...
     // Google Maps Loader
@@ -283,24 +285,49 @@ function CheckoutContent() {
         formData.shippingAddress1, formData.shippingCity, formData.shippingCountry, formData.shippingState // Shipping deps
     ]);
 
-    // Update shipping costs when location changes
+    // Update shipping quote when location or cart changes
     useEffect(() => {
-        if (userLocation) {
-            const newCosts: Record<string, number> = {};
-            Object.keys(itemsByVendor).forEach((vendor) => {
-                const vendorLoc = VENDOR_LOCATIONS[vendor];
-                if (vendorLoc) {
-                    const dist = calculateDistance(userLocation.lat, userLocation.lng, vendorLoc.lat, vendorLoc.lng);
-                    newCosts[vendor] = calculateShippingCost(dist);
-                } else {
-                    newCosts[vendor] = 2000;
+        if (userLocation && itemsByVendor) {
+            const fetchQuote = async () => {
+                setIsCalculatingShipping(true);
+                try {
+                    const allItems: { productId: string | number, quantity: number }[] = [];
+                    Object.values(itemsByVendor).forEach(items => {
+                        items.forEach(item => {
+                            allItems.push({
+                                productId: item.id,
+                                quantity: item.quantity
+                            });
+                        });
+                    });
+
+                    if (allItems.length === 0) {
+                        setIsCalculatingShipping(false);
+                        return;
+                    }
+
+                    const response = await getDeliveryQuote({
+                        customerLat: userLocation.lat,
+                        customerLng: userLocation.lng,
+                        items: allItems
+                    });
+
+                    if (response.success) {
+                        setDeliveryQuote(response.data);
+                    }
+                } catch (error) {
+                    console.error("Error fetching shipping quote:", error);
+                } finally {
+                    setIsCalculatingShipping(false);
                 }
-            });
-            setShippingCosts(newCosts);
+            };
+
+            fetchQuote();
         }
     }, [userLocation, itemsByVendor]);
 
-    const totalShipping = Object.values(shippingCosts).reduce((a, b) => a + b, 0);
+    const totalShipping = deliveryQuote?.price || 0;
+    const totalDistance = deliveryQuote?.distanceKm || 0;
 
     // Dynamic Profile Costs
     const profilePrice = (!isAuthenticated && formData.profileType)
@@ -327,7 +354,10 @@ function CheckoutContent() {
     if (loadError) return <div className="p-8 text-center text-red-500">Error loading Google Maps.</div>;
 
     const handleCheckout = async () => {
-        if (!isFormValid) return;
+        if (!isFormValid) {
+            setShowErrors(true);
+            return;
+        }
 
         // 1. Authenticate if Guest
         if (!isAuthenticated) {
@@ -363,6 +393,8 @@ function CheckoutContent() {
             alert("Veuillez définir le lieu de livraison.");
             return;
         }
+
+        setIsAuthenticating(true);
 
         // 3. Create Order
         const subOrders = Object.entries(itemsByVendor).map(([vendor, items]) => ({
@@ -568,7 +600,12 @@ function CheckoutContent() {
                                     onClick={handleCheckout}
                                     className="w-full mt-6 bg-grandmax-blue text-white py-3 rounded-md font-bold text-lg hover:bg-blue-600 transition shadow-lg disabled:opacity-50 flex justify-center items-center gap-2"
                                 >
-                                    {isAuthenticating ? "Traitement..." : (authMode === 'register' ? "S'inscrire" : "Se connecter")}
+                                    {isAuthenticating ? (
+                                        <>
+                                            <Loader2 className="animate-spin" size={20} />
+                                            Traitement...
+                                        </>
+                                    ) : (authMode === 'register' ? "S'inscrire" : "Se connecter")}
                                 </button>
                             )}
                         </div>
@@ -635,7 +672,7 @@ function CheckoutContent() {
                                         value={formData.billingCountry}
                                         onChange={(value) => handleInputChange({ target: { name: 'billingCountry', value } } as any)}
                                         options={[
-                                            { key: "CG", label: "Congo (Brazzaville)", icon: <span className="text-xl">🇨🇬</span>, description: "République du Congo" },
+                                            { key: "CA", label: "Canada", icon: <span className="text-xl">🇨🇦</span>, description: "Canada" },
                                             { key: "CD", label: "Congo (Kinshasa)", icon: <span className="text-xl">🇨🇩</span>, description: "République Démocratique du Congo" }
                                         ]}
                                         placeholder="Sélectionner un pays"
@@ -643,12 +680,15 @@ function CheckoutContent() {
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Adresse (Numéro, Rue et Quartier)</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Adresse (Numéro, Rue et Quartier) <span className="text-red-500">*</span>
+                                    </label>
                                     <input
                                         type="text" name="billingAddress1" value={formData.billingAddress1} onChange={handleInputChange}
-                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none mb-2"
+                                        className={`w-full p-2 border rounded-md bg-gray-50 outline-none mb-2 ${showErrors && !formData.billingAddress1 ? 'border-red-500 ring-1 ring-red-500' : ''}`}
                                         placeholder="11, rue de la paix, prince de liège"
                                     />
+                                    {showErrors && !formData.billingAddress1 && <p className="text-xs text-red-500 mb-2">L'adresse est obligatoire.</p>}
                                     <input
                                         type="text" name="billingAddress2" value={formData.billingAddress2} onChange={handleInputChange}
                                         className="w-full p-2 border rounded-md bg-gray-50 outline-none"
@@ -658,11 +698,14 @@ function CheckoutContent() {
 
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Ville</label>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Ville <span className="text-red-500">*</span>
+                                        </label>
                                         <input
                                             type="text" name="billingCity" value={formData.billingCity} onChange={handleInputChange}
-                                            className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                            className={`w-full p-2 border rounded-md bg-gray-50 outline-none ${showErrors && !formData.billingCity ? 'border-red-500 ring-1 ring-red-500' : ''}`}
                                         />
+                                        {showErrors && !formData.billingCity && <p className="text-xs text-red-500 mt-1">La ville est obligatoire.</p>}
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">État / Région (Optionnel)</label>
@@ -757,7 +800,7 @@ function CheckoutContent() {
                                     value={formData.shippingCountry}
                                     onChange={(value) => handleInputChange({ target: { name: 'shippingCountry', value } } as any)}
                                     options={[
-                                        { key: "CG", label: "Congo (Brazzaville)", icon: <span className="text-xl">🇨🇬</span>, description: "République du Congo" },
+                                        { key: "CA", label: "Canada", icon: <span className="text-xl">🇨🇦</span>, description: "Canada" },
                                         { key: "CD", label: "Congo (Kinshasa)", icon: <span className="text-xl">🇨🇩</span>, description: "République Démocratique du Congo" }
                                     ]}
                                     placeholder="Sélectionner un pays"
@@ -765,12 +808,15 @@ function CheckoutContent() {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Adresse (Numéro, Rue et Quartier)</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Adresse (Numéro, Rue et Quartier) <span className="text-red-500">*</span>
+                                </label>
                                 <input
                                     type="text" name="shippingAddress1" value={formData.shippingAddress1} onChange={handleInputChange}
-                                    className="w-full p-2 border rounded-md bg-gray-50 outline-none mb-2"
+                                    className={`w-full p-2 border rounded-md bg-gray-50 outline-none mb-2 ${showErrors && shipToDifferentAddress && !formData.shippingAddress1 ? 'border-red-500 ring-1 ring-red-500' : ''}`}
                                     placeholder="11, rue de la paix, prince de liège"
                                 />
+                                {showErrors && shipToDifferentAddress && !formData.shippingAddress1 && <p className="text-xs text-red-500 mb-2">L'adresse de livraison est obligatoire.</p>}
                                 <input
                                     type="text" name="shippingAddress2" value={formData.shippingAddress2} onChange={handleInputChange}
                                     className="w-full p-2 border rounded-md bg-gray-50 outline-none"
@@ -780,11 +826,14 @@ function CheckoutContent() {
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Ville</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Ville <span className="text-red-500">*</span>
+                                    </label>
                                     <input
                                         type="text" name="shippingCity" value={formData.shippingCity} onChange={handleInputChange}
-                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                        className={`w-full p-2 border rounded-md bg-gray-50 outline-none ${showErrors && shipToDifferentAddress && !formData.shippingCity ? 'border-red-500 ring-1 ring-red-500' : ''}`}
                                     />
+                                    {showErrors && shipToDifferentAddress && !formData.shippingCity && <p className="text-xs text-red-500 mt-1">La ville de livraison est obligatoire.</p>}
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">État / Région (Optionnel)</label>
@@ -864,19 +913,12 @@ function CheckoutContent() {
                     <div className="bg-white p-6 rounded-lg shadow-sm">
                         <h2 className="text-xl font-bold mb-6">Récapitulatif de Commande</h2>
                         <div className="space-y-4 mb-6 border-b pb-6">
-                            <h3 className="font-bold text-gray-700 text-sm">Frais de livraison estimés:</h3>
+                            <h3 className="font-bold text-gray-700 text-sm">Articles par vendeur:</h3>
                             {Object.entries(itemsByVendor).map(([vendor, items]) => (
                                 <div key={vendor} className="flex justify-between text-sm">
                                     <div>
                                         <p className="font-medium text-gray-800">{vendor}</p>
                                         <p className="text-xs text-gray-500">{items.length} articles</p>
-                                    </div>
-                                    <div className="font-bold">
-                                        {userLocation ? (
-                                            <span className="text-grandmax-dark">${shippingCosts[vendor]?.toLocaleString() ?? 0}</span>
-                                        ) : (
-                                            <span className="text-gray-400 italic">--</span>
-                                        )}
                                     </div>
                                 </div>
                             ))}
@@ -886,10 +928,35 @@ function CheckoutContent() {
                             <span>Sous-total:</span>
                             <span>${totalPrice.toLocaleString()}</span>
                         </div>
-                        <div className="flex justify-between items-center text-sm text-gray-600 mb-6">
-                            <span>Total Livraison:</span>
-                            <span>${totalShipping.toLocaleString()}</span>
+                        <div className="flex justify-between items-center text-sm text-gray-600 mb-2">
+                            <span>Frais de Livraison:</span>
+                            <span>
+                                {isCalculatingShipping ? (
+                                    <span className="flex items-center gap-1 text-blue-500">
+                                        <Loader2 size={14} className="animate-spin" />
+                                        Calcul...
+                                    </span>
+                                ) : deliveryQuote ? (
+                                    `$${totalShipping.toLocaleString()}`
+                                ) : (
+                                    <span className="text-gray-400 italic">--</span>
+                                )}
+                            </span>
                         </div>
+                        {totalDistance > 0 && (
+                            <div className="space-y-1 mb-6 italic">
+                                <div className="flex justify-between items-center text-xs text-gray-400">
+                                    <span>Distance totale parcours:</span>
+                                    <span>{totalDistance.toFixed(1)} km</span>
+                                </div>
+                                {deliveryQuote?.vehicle && (
+                                    <div className="flex justify-between items-center text-xs text-gray-400">
+                                        <span>Type de véhicule:</span>
+                                        <span className="capitalize">{deliveryQuote.vehicle}</span>
+                                    </div>
+                                )}
+                            </div>
+                        )}
 
                         {!isAuthenticated && (
                             <div className="flex justify-between items-center text-sm text-gray-600 mb-6 border-b pb-6">
@@ -905,11 +972,16 @@ function CheckoutContent() {
 
                         {isAuthenticated && (
                             <button
-                                disabled={!isFormValid || isAuthenticating}
+                                disabled={!isFormValid || isAuthenticating || isCalculatingShipping}
                                 onClick={handleCheckout}
                                 className="w-full bg-grandmax-blue text-white py-4 rounded-md font-bold text-lg hover:bg-blue-600 transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center gap-2"
                             >
-                                {isAuthenticating ? "Traitement..." : "Payer Maintenant"}
+                                {isAuthenticating ? (
+                                    <>
+                                        <Loader2 className="animate-spin" size={20} />
+                                        Traitement...
+                                    </>
+                                ) : "Payer Maintenant"}
                             </button>
                         )}
                         {!isFormValid && isAuthenticated && (

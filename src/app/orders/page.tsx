@@ -2,21 +2,32 @@
 
 import Link from "next/link";
 import { useOrder } from "@/lib/context/OrderContext";
-import { Package, Clock, CheckCircle, Truck, ChevronRight } from "lucide-react";
+import { Package, Clock, CheckCircle, Truck, ChevronRight, Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/context/AuthContext";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 export default function OrdersPage() {
     const { orders } = useOrder();
-    const { isAuthenticated } = useAuth();
+    const { isAuthenticated, isLoading } = useAuth();
     const router = useRouter();
 
     useEffect(() => {
-        if (!isAuthenticated) {
+        if (!isLoading && !isAuthenticated) {
             router.push('/');
         }
-    }, [isAuthenticated, router]);
+    }, [isAuthenticated, isLoading, router]);
+
+    if (isLoading) {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
+                <Loader2 className="animate-spin text-grandmax-blue" size={40} />
+                <p className="text-gray-500 animate-pulse">Vérification de votre session...</p>
+            </div>
+        );
+    }
+
+    if (!isAuthenticated) return null;
 
     const getStatusIcon = (status: string) => {
         switch (status) {
@@ -72,7 +83,7 @@ export default function OrdersPage() {
                             </div>
                             <div className="flex items-center gap-4">
                                 <div className="text-right">
-                                    <p className="font-bold text-lg">{order.totalPrice.toLocaleString()} FC</p>
+                                    <p className="font-bold text-lg">{order.totalPrice.toLocaleString()} $</p>
                                     <p className="text-xs text-gray-400">Total</p>
                                 </div>
                                 <ChevronRight className="text-gray-300 group-hover:text-grandmax-blue transition" />

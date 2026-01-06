@@ -12,6 +12,8 @@ export interface CartItem {
     quantity: number;
     salePrice: number;
     vendorSlug?: string;
+    lat?: number;
+    lng?: number;
     variant?: {
         id: string | number;
         name: string;

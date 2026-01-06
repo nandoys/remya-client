@@ -161,6 +161,25 @@ export interface MeResponse {
     };
 }
 
+export interface DeliveryQuotePayload {
+    customerLat: string | number;
+    customerLng: string | number;
+    items: {
+        productId: string | number;
+        quantity: number;
+    }[];
+}
+
+export interface DeliveryQuoteResponse {
+    success: boolean;
+    data: {
+        price: number;
+        vehicle: string;
+        distanceKm: number;
+        currency: string;
+    };
+}
+
 export async function loginCustomer(username: string, password: string): Promise<TokenResponse | { error: string }> {
     try {
         const response = await fetch("https://api.grandmaxinfinity.com/wp-json/jwt-auth/v1/token", {
@@ -277,6 +296,32 @@ export async function getOrder(orderId: string, token: string): Promise<{ succes
         return {
             success: false,
             data: "Une erreur s'est produite lors de la récupération de la commande."
+        };
+    }
+}
+
+export async function getDeliveryQuote(data: DeliveryQuotePayload): Promise<DeliveryQuoteResponse> {
+    try {
+        const response = await fetch("https://api.grandmaxinfinity.com/wp-json/gmi/v1/deliverers/delivery/quote", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+
+        const result = await response.json();
+        return result;
+    } catch (error) {
+        console.error("Error fetching delivery quote:", error);
+        return {
+            success: false,
+            data: {
+                price: 0, // Fallback price
+                vehicle: "unknown",
+                distanceKm: 0,
+                currency: "USD"
+            }
         };
     }
 }

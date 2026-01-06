@@ -66,6 +66,8 @@ export default function ProductInfo({ product }: ProductInfoProps) {
             vendorSlug: product.vendor.slug,
             salePrice: salePrice || 0,
             quantity: quantity,
+            lat: product.lat,
+            lng: product.lng,
             variant: currentVariation ? {
                 id: currentVariation.id,
                 name: Object.values(selectedAttributes).join(' / ')

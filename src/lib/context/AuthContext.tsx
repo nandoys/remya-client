@@ -32,6 +32,7 @@ export interface RegisterResult {
 interface AuthContextType {
     user: User | null;
     isAuthenticated: boolean;
+    isLoading: boolean;
     profileTypes: ProfileTypeData[];
     login: (email: string, password: string) => Promise<boolean>;
     register: (data: any) => Promise<RegisterResult>;
@@ -43,6 +44,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
     const [profileTypes, setProfileTypes] = useState<ProfileTypeData[]>([]);
 
     // Load user and profile types
@@ -72,7 +74,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     // Token might be invalid
                     logout();
                 }
+                setIsLoading(false);
+            }).catch(() => {
+                setIsLoading(false);
             });
+        } else {
+            setIsLoading(false);
         }
 
         const fetchProfiles = async () => {
@@ -148,6 +155,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(null);
         localStorage.removeItem("grandmax_user");
         localStorage.removeItem("grandmax_token");
+        localStorage.removeItem("grandmax_cart");
+        localStorage.removeItem("grandmax_orders");
     };
 
     const updateProfileType = async (newType: ProfileType): Promise<boolean> => {
@@ -166,6 +175,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         <AuthContext.Provider value={{
             user,
             isAuthenticated: !!user,
+            isLoading,
             profileTypes,
             login,
             register,

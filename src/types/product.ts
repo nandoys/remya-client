@@ -52,6 +52,8 @@ export interface Product {
     isNew?: boolean;
     isBestSeller?: boolean;
     isFeatured?: boolean;
+    lat?: number;
+    lng?: number;
     type: 'simple' | 'variable';
     attributes?: Attribute[];
     variations?: Variation[];

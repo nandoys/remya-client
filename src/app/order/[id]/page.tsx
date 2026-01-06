@@ -4,7 +4,7 @@ import { useOrder } from "@/lib/context/OrderContext";
 import { GoogleMap, Marker, useJsApiLoader, Polyline } from "@react-google-maps/api";
 import { CheckCircle, Clock, MapPin, Package, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { calculateDistance } from "@/lib/shipping";
+import { calculateDistance } from "@/lib/utils";
 import { VendorSubOrder } from "@/types/order";
 
 import { useAuth } from "@/lib/context/AuthContext";
@@ -63,11 +63,21 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
     // Calculate delivery ETA if out for delivery
     useEffect(() => {
         if (currentOrder?.globalStatus === 'OUT_FOR_DELIVERY' && currentOrder?.driver && currentOrder?.customer) {
-            const dist = calculateDistance(currentOrder.driver.location.lat, currentOrder.driver.location.lng, currentOrder.customer.location.lat, currentOrder.customer.location.lng);
-            // Assume 30km/h avg speed -> 0.5 km/min
-            setTimeLeft(Math.ceil(dist / 0.5));
+            // Prioritize backend-provided ETA if available
+            if (currentOrder.eta) {
+                setTimeLeft(currentOrder.eta);
+            } else {
+                const dist = calculateDistance(
+                    currentOrder.driver.location.lat,
+                    currentOrder.driver.location.lng,
+                    currentOrder.customer.location.lat,
+                    currentOrder.customer.location.lng
+                );
+                // Assume 30km/h avg speed -> 0.5 km/min
+                setTimeLeft(Math.ceil(dist / 0.5));
+            }
         }
-    }, [currentOrder?.globalStatus, currentOrder?.driver?.location, currentOrder?.customer]);
+    }, [currentOrder?.globalStatus, currentOrder?.driver?.location, currentOrder?.customer, currentOrder?.eta]);
 
     if (loading) {
         return <Loader fullScreen />;
