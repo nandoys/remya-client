@@ -76,18 +76,18 @@ export default function NewProductsPage() {
                                     key={product.id}
                                     id={product.slug}
                                     name={product.name}
-                                    image={product.image || "https://via.placeholder.com/300x300?text=No+Image"}
+                                    image={product.image || "/placeholder-product.png"}
                                     vendor={product.vendor?.name || "Vendeur"}
-                                    price={parseFloat(String(product.price))}
-                                    salePrice={product.salePrice ? parseFloat(String(product.salePrice)) : undefined}
+                                    price={Number.parseFloat(String(product.price))}
+                                    salePrice={product.salePrice ? Number.parseFloat(String(product.salePrice)) : undefined}
                                     onAddToCart={() => addToCart({
                                         id: product.id,
                                         title: product.name,
-                                        image: product.image || "https://via.placeholder.com/300x300?text=No+Image",
-                                        price: parseFloat(String(product.price)),
+                                        image: product.image || "/placeholder-product.png",
+                                        price: Number.parseFloat(String(product.price)),
                                         vendor: product.vendor?.name || "Vendeur",
                                         vendorSlug: product.vendor?.slug,
-                                        salePrice: product.salePrice ? parseFloat(String(product.salePrice)) : parseFloat(String(product.price))
+                                        salePrice: product.salePrice ? Number.parseFloat(String(product.salePrice)) : Number.parseFloat(String(product.price))
                                     })}
                                 />
                             ))}

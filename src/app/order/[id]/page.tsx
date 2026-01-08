@@ -63,7 +63,7 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
     // Calculate delivery ETA if out for delivery
     useEffect(() => {
         if (currentOrder?.globalStatus === 'OUT_FOR_DELIVERY' && currentOrder?.driver && currentOrder?.customer) {
-            // Prioritize backend-provided ETA if available
+            // Prioritize backend-provided ETA (Estimated Time of Arrival) if available
             if (currentOrder.eta) {
                 setTimeLeft(currentOrder.eta);
             } else {

@@ -1,8 +1,10 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
-import { createOrderApi, getOrder } from "@/lib/api";
+import { createOrderApi, getOrder, getActiveOrders } from "@/lib/api";
 import { Order, Orderstatus, CreateOrderPayload } from "@/types/order";
+import { useAuth } from "@/lib/context/AuthContext";
+import { Meta } from "@/types/common";
 
 interface OrderContextType {
     orders: Order[];
@@ -10,37 +12,46 @@ interface OrderContextType {
     updateOrderStatus: (orderId: string, status: Orderstatus) => void;
     getOrderById: (id: string) => Order | undefined;
     currentOrder: Order | undefined;
+    isLoadingOrders: boolean;
+    fetchOrders: (page?: number, perPage?: number) => void;
+    paginationMeta: Meta | undefined;
 }
 
 const OrderContext = createContext<OrderContextType | undefined>(undefined);
 
 export function OrderProvider({ children }: { children: React.ReactNode }) {
     const [orders, setOrders] = useState<Order[]>([]);
+    const [isLoadingOrders, setIsLoadingOrders] = useState(false);
+    const [paginationMeta, setPaginationMeta] = useState<OrderContextType['paginationMeta']>(undefined);
+    const { isAuthenticated } = useAuth();
 
-    // Load from local storage on mount
-    useEffect(() => {
-        const saved = localStorage.getItem("grandmax_orders");
-        if (saved) {
-            try {
-                // Deserialize dates properly
-                const parsed = JSON.parse(saved);
-                const hydrated = parsed.map((o: any) => ({
-                    ...o,
-                    createdAt: new Date(o.createdAt)
-                }));
-                setOrders(hydrated);
-            } catch (e) {
-                console.error("Failed to load orders", e);
-            }
+    const fetchOrders = (page: number = 1, perPage: number = 10) => {
+        const token = localStorage.getItem("grandmax_token");
+        if (token && isAuthenticated) {
+            setIsLoadingOrders(true);
+            getActiveOrders(token, page, perPage).then(response => {
+                if (response.success && Array.isArray(response.data.orders)) {
+                    // Deserialize dates properly and ensure arrays exist
+                    const hydrated = response.data.orders.map((o: any) => ({
+                        ...o,
+                        createdAt: o.createdAt ? new Date(o.createdAt) : undefined,
+                        subOrders: Array.isArray(o.subOrders) ? o.subOrders.map((so: any) => ({
+                            ...so,
+                            items: Array.isArray(so.items) ? so.items : []
+                        })) : []
+                    }));
+                    setOrders(hydrated);
+                    if (response.data.meta) {
+                        setPaginationMeta(response.data.meta);
+                    }
+                }
+            }).catch(e => {
+                console.error("Failed to load orders from API", e);
+            }).finally(() => {
+                setIsLoadingOrders(false);
+            });
         }
-    }, []);
-
-    // Save to local storage on change
-    useEffect(() => {
-        if (orders.length > 0) {
-            localStorage.setItem("grandmax_orders", JSON.stringify(orders));
-        }
-    }, [orders]);
+    };
 
     // Simulation Loop for ALL active orders
     useEffect(() => {
@@ -183,7 +194,16 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
     const getOrderById = (id: string) => orders.find(o => o.id === id);
 
     return (
-        <OrderContext.Provider value={{ orders, createOrder, updateOrderStatus, getOrderById, currentOrder: orders[0] }}>
+        <OrderContext.Provider value={{
+            orders,
+            createOrder,
+            updateOrderStatus,
+            getOrderById,
+            currentOrder: orders[0],
+            isLoadingOrders,
+            fetchOrders,
+            paginationMeta
+        }}>
             {children}
         </OrderContext.Provider>
     );

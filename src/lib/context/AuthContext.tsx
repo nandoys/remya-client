@@ -71,8 +71,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     setUser(freshUser);
                     localStorage.setItem("grandmax_user", JSON.stringify(freshUser));
                 } else {
-                    // Token might be invalid
-                    logout();
+                    // Only logout if it's explicitly an auth error (401 Unauthorized or 403 Forbidden)
+                    // status 0 usually means a network error/timeout during refresh
+                    if (response.status === 401 || response.status === 403) {
+                        logout();
+                    }
                 }
                 setIsLoading(false);
             }).catch(() => {

@@ -363,7 +363,6 @@ function CheckoutContent() {
         if (!isAuthenticated) {
             setIsAuthenticating(true);
             setAuthError(null);
-            console.log("Validating Recaptcha v3...");
 
             if (authMode === 'register') {
                 const result = await register(formData);
@@ -602,8 +601,8 @@ function CheckoutContent() {
                                 >
                                     {isAuthenticating ? (
                                         <>
-                                            <Loader2 className="animate-spin" size={20} />
-                                            Traitement...
+                                            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                            <span>{authMode === 'register' ? "Inscription..." : "Connexion..."}</span>
                                         </>
                                     ) : (authMode === 'register' ? "S'inscrire" : "Se connecter")}
                                 </button>

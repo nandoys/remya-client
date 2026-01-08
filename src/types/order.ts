@@ -1,3 +1,5 @@
+import { Meta } from "./common";
+
 export type Orderstatus =
     | 'PENDING'
     | 'PREPARING'
@@ -38,7 +40,7 @@ export interface Order {
         phone: string;
     };
     distanceKm?: number;
-    eta?: number;
+    eta?: number; // Estimated Time of Arrival
 }
 
 
@@ -91,4 +93,12 @@ export interface CreateOrderPayload {
 export interface CreateOrderResponse {
     success: boolean;
     data: number | string; // Order ID
+}
+
+export interface GetActiveOrdersResponse {
+    success: boolean;
+    data: {
+        orders: Order[];
+        meta?: Meta;
+    };
 }

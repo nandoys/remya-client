@@ -4,20 +4,21 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/context/AuthContext";
 import { useRouter } from "next/navigation";
 import {
-    Package, Shield, User, CreditCard, MapPin, Clock, LogOut, Crown, CheckCircle, X
+    Package, Shield, User, CreditCard, MapPin, Clock, LogOut, Crown, CheckCircle, X, ChevronLeft, ChevronRight, Menu, ChevronDown
 } from "lucide-react";
 import Link from "next/link";
-import { useOrder } from "@/lib/context/OrderContext"; // MOCK for order tracking
+import { useOrder } from "@/lib/context/OrderContext";
 import PhoneInput from "@/components/ui/PhoneInput";
 import PasswordInput from "@/components/ui/PasswordInput";
 
 type Tab = 'TRACKING' | 'SUBSCRIPTION' | 'SECURITY' | 'PERSONAL' | 'BILLING' | 'SHIPPING' | 'HISTORY';
 
 export default function AccountPage() {
-    const { user, logout, isAuthenticated, updateProfileType, profileTypes } = useAuth();
+    const { user, logout, isAuthenticated, updateProfileType, profileTypes, isLoading: isAuthLoading } = useAuth();
     const router = useRouter();
     const [activeTab, setActiveTab] = useState<Tab>('TRACKING');
     const [isChangingPlan, setIsChangingPlan] = useState(false);
+    const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
     // Form States
     const [securityData, setSecurityData] = useState({
@@ -57,14 +58,38 @@ export default function AccountPage() {
     };
 
     // Always call hooks at top level
-    const { currentOrder } = useOrder(); // Using context mock for Tracking tab
+    const { currentOrder, orders, isLoadingOrders, fetchOrders, paginationMeta } = useOrder();
+    const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+
+    // Initial selected order
+    useEffect(() => {
+        if (!selectedOrderId && orders.length > 0) {
+            setSelectedOrderId(orders[0].id || null);
+        }
+    }, [orders, selectedOrderId]);
+
+    const activeOrder = orders.find(o => o.id === selectedOrderId) || orders[0];
 
     // Redirect if not authenticated
     useEffect(() => {
-        if (!isAuthenticated) {
+        if (!isAuthLoading && !isAuthenticated) {
             router.push('/login');
+        } else if (!isAuthLoading && isAuthenticated) {
+            fetchOrders(1); // Fetch initial orders
         }
-    }, [isAuthenticated, router]);
+    }, [isAuthenticated, isAuthLoading, router]);
+
+    // Show loading state while checking authentication
+    if (isAuthLoading) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-gray-50">
+                <div className="flex flex-col items-center">
+                    <div className="w-12 h-12 border-4 border-grandmax-blue border-t-transparent rounded-full animate-spin mb-4"></div>
+                    <p className="text-gray-500 font-medium">Vérification de votre session...</p>
+                </div>
+            </div>
+        );
+    }
 
     // Don't render content until authenticated
     if (!isAuthenticated) {
@@ -74,36 +99,136 @@ export default function AccountPage() {
     const renderContent = () => {
         switch (activeTab) {
             case 'TRACKING':
+                if (isLoadingOrders) {
+                    return (
+                        <div className="flex flex-col items-center justify-center py-20 bg-white rounded-lg border">
+                            <div className="w-10 h-10 border-4 border-grandmax-blue border-t-transparent rounded-full animate-spin mb-4"></div>
+                            <p className="text-gray-500 font-medium font-sans">Chargement de vos commandes...</p>
+                        </div>
+                    );
+                }
+
+                if (orders.length === 0) {
+                    return (
+                        <div className="text-center py-12 bg-white rounded-lg border border-dashed">
+                            <Package size={48} className="mx-auto text-gray-300 mb-4" />
+                            <p className="text-gray-500">Aucune commande active en cours.</p>
+                            <Link href="/" className="text-grandmax-blue font-medium mt-2 inline-block">Commencer mes achats</Link>
+                        </div>
+                    );
+                }
+
                 return (
-                    <div>
-                        <h2 className="text-2xl font-bold mb-6">Suivi de Commande</h2>
-                        {currentOrder ? (
-                            <div className="bg-white border rounded-lg p-6 shadow-sm">
-                                <div className="flex justify-between items-center mb-4">
-                                    <div>
-                                        <p className="font-bold text-lg">Commande #{currentOrder.id}</p>
-                                        <p className="text-sm text-gray-500">Statut: <span className="font-medium text-blue-600">{currentOrder.globalStatus}</span></p>
-                                    </div>
-                                    <Link href={`/order/${currentOrder.id}`} className="bg-grandmax-blue text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-600">
-                                        Voir la carte
-                                    </Link>
-                                </div>
-                                <div className="space-y-2">
-                                    {currentOrder.subOrders.map((sub, idx) => (
-                                        <div key={idx} className="flex justify-between text-sm py-2 border-b last:border-0">
-                                            <span>{sub.vendorName}</span>
-                                            <span className="bg-gray-100 px-2 py-1 rounded text-xs">{sub.status}</span>
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        {/* Sidebar: List of Active Orders */}
+                        <div className="lg:col-span-1 space-y-3">
+                            <div className="flex items-center justify-between mb-2">
+                                <h2 className="text-xl font-bold">Mes Commandes</h2>
+                                <span className="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded-full">{orders.length} active{orders.length > 1 ? 's' : ''}</span>
+                            </div>
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                                {orders.map((o) => (
+                                    <button
+                                        key={o.id}
+                                        onClick={() => setSelectedOrderId(o.id || null)}
+                                        className={`w-full text-left p-4 rounded-xl border-2 transition-all ${selectedOrderId === o.id
+                                            ? 'border-grandmax-blue bg-blue-50 shadow-sm'
+                                            : 'border-white bg-white hover:border-blue-200'
+                                            }`}
+                                    >
+                                        <div className="flex justify-between items-start mb-1">
+                                            <p className="font-bold text-gray-900">#{o.id}</p>
+                                            <span className="text-[10px] bg-grandmax-blue text-white px-2 py-0.5 rounded font-bold uppercase">{o.globalStatus}</span>
                                         </div>
-                                    ))}
+                                        <p className="text-xs text-gray-500 truncate mb-2">
+                                            {(o.subOrders || []).length} boutique{(o.subOrders || []).length !== 1 ? 's' : ''}
+                                        </p>
+                                        <div className="flex items-center justify-between text-xs">
+                                            <span className="text-gray-900 font-bold">${o.totalPrice.toFixed(2)}</span>
+                                            <span className="text-blue-600 font-medium">Détails →</span>
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Pagination Controls */}
+                            {paginationMeta && paginationMeta.totalPage > 1 && (
+                                <div className="flex items-center justify-between pt-4 border-t mt-4">
+                                    <button
+                                        onClick={() => fetchOrders(paginationMeta.page - 1)}
+                                        disabled={paginationMeta.page === 1 || isLoadingOrders}
+                                        className="p-2 rounded-lg border bg-white disabled:opacity-50 hover:bg-gray-50 transition-colors"
+                                        title="Précédent"
+                                    >
+                                        <ChevronLeft size={20} />
+                                    </button>
+                                    <span className="text-sm font-medium text-gray-600">
+                                        Page {paginationMeta.page} sur {paginationMeta.totalPage}
+                                    </span>
+                                    <button
+                                        onClick={() => fetchOrders(paginationMeta.page + 1)}
+                                        disabled={paginationMeta.page === paginationMeta.totalPage || isLoadingOrders}
+                                        className="p-2 rounded-lg border bg-white disabled:opacity-50 hover:bg-gray-50 transition-colors"
+                                        title="Suivant"
+                                    >
+                                        <ChevronRight size={20} />
+                                    </button>
                                 </div>
-                            </div>
-                        ) : (
-                            <div className="text-center py-12 bg-white rounded-lg border border-dashed">
-                                <Package size={48} className="mx-auto text-gray-300 mb-4" />
-                                <p className="text-gray-500">Aucune commande active en cours.</p>
-                                <Link href="/" className="text-grandmax-blue font-medium mt-2 inline-block">Commencer mes achats</Link>
-                            </div>
-                        )}
+                            )}
+                        </div>
+
+                        {/* Main Detail View */}
+                        <div className="lg:col-span-2">
+                            {activeOrder ? (
+                                <div className="bg-white border rounded-2xl p-6 shadow-sm">
+                                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 pb-6 border-b">
+                                        <div>
+                                            <p className="text-xs text-gray-400 font-bold uppercase tracking-wider mb-1">Détails de la commande</p>
+                                            <h3 className="font-bold text-2xl text-gray-900">Commande #{activeOrder.id}</h3>
+                                        </div>
+                                        <Link
+                                            href={`/order/${activeOrder.id}`}
+                                            className="w-full sm:w-auto bg-grandmax-blue text-white px-6 py-3 rounded-xl font-bold hover:bg-blue-600 transition-colors flex items-center justify-center gap-2"
+                                        >
+                                            <MapPin size={18} />
+                                            Suivre sur la carte
+                                        </Link>
+                                    </div>
+
+                                    <div className="space-y-6">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></div>
+                                            <p className="text-sm font-medium text-gray-500">
+                                                Statut actuel: <span className="text-blue-600 font-bold">{activeOrder.globalStatus}</span>
+                                            </p>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            {(activeOrder.subOrders || []).map((sub, idx) => (
+                                                <div key={idx} className="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                                                    <div className="flex justify-between items-center mb-3">
+                                                        <span className="font-bold text-gray-900">{sub.vendorName}</span>
+                                                        <span className="bg-white border text-[10px] px-2 py-1 rounded font-bold">{sub.status}</span>
+                                                    </div>
+                                                    <div className="space-y-1">
+                                                        {(sub.items || []).map((item, i) => (
+                                                            <div key={i} className="flex justify-between text-xs text-gray-500">
+                                                                <span>{item.quantity}x {item.name || item.title || 'Produit'}</span>
+                                                                <span>${((Number(item.price) || 0) * (Number(item.quantity) || 0)).toFixed(2)}</span>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="flex items-center justify-center h-full bg-gray-50 rounded-2xl border border-dashed text-gray-400 font-medium">
+                                    Sélectionnez une commande pour voir les détails
+                                </div>
+                            )}
+                        </div>
                     </div>
                 );
             case 'SUBSCRIPTION':
@@ -391,7 +516,10 @@ export default function AccountPage() {
 
     const NavItem = ({ id, label, icon: Icon }: { id: Tab, label: string, icon: any }) => (
         <button
-            onClick={() => setActiveTab(id)}
+            onClick={() => {
+                setActiveTab(id);
+                setIsDrawerOpen(false);
+            }}
             className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${activeTab === id
                 ? 'bg-grandmax-blue text-white shadow-md'
                 : 'text-gray-600 hover:bg-gray-100'
@@ -402,13 +530,102 @@ export default function AccountPage() {
         </button>
     );
 
+    const tabLabels: Record<Tab, string> = {
+        'TRACKING': 'Suivi de Commande',
+        'SUBSCRIPTION': 'Mon Abonnement',
+        'SECURITY': 'Sécurité',
+        'PERSONAL': 'Info. Personnelles',
+        'BILLING': 'Info. Facturation',
+        'SHIPPING': 'Info. Livraison',
+        'HISTORY': 'Historique'
+    };
+
     return (
-        <div className="min-h-screen bg-gray-50 py-12">
+        <div className="min-h-screen bg-gray-50 py-8 md:py-12">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+                {/* Mobile Header: Account Name \u0026 Current Tab */}
+                <div className="md:hidden mb-6">
+                    <button
+                        onClick={() => setIsDrawerOpen(true)}
+                        className="w-full bg-white rounded-xl shadow-sm p-4 flex items-center justify-between border border-transparent active:border-grandmax-blue transition-all"
+                    >
+                        <div className="flex items-center space-x-3">
+                            <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-grandmax-blue font-bold">
+                                {user?.firstName?.[0] || "U"}
+                            </div>
+                            <div className="text-left">
+                                <p className="font-bold text-gray-900 leading-tight">{user?.firstName} {user?.lastName}</p>
+                                <p className="text-xs text-grandmax-blue font-medium">{tabLabels[activeTab]}</p>
+                            </div>
+                        </div>
+                        <Menu size={20} className="text-gray-400" />
+                    </button>
+                </div>
+
+                {/* Mobile Drawer Overlay */}
+                {isDrawerOpen && (
+                    <div
+                        className="fixed inset-0 z-50 md:hidden"
+                        aria-modal="true"
+                    >
+                        {/* Backdrop */}
+                        <div
+                            className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-in fade-in duration-300"
+                            onClick={() => setIsDrawerOpen(false)}
+                        />
+
+                        {/* Drawer Content */}
+                        <div className="absolute left-0 top-0 bottom-0 w-4/5 max-w-sm bg-white shadow-2xl animate-in slide-in-from-left duration-300 flex flex-col">
+                            <div className="p-6 border-b flex justify-between items-center">
+                                <h2 className="font-bold text-xl">Mon Compte</h2>
+                                <button onClick={() => setIsDrawerOpen(false)} className="p-2 hover:bg-gray-100 rounded-full">
+                                    <X size={20} />
+                                </button>
+                            </div>
+
+                            <div className="p-6 flex-1 overflow-y-auto">
+                                <div className="flex items-center space-x-3 mb-8">
+                                    <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-grandmax-blue font-bold text-xl">
+                                        {user?.firstName?.[0] || "U"}
+                                    </div>
+                                    <div>
+                                        <p className="font-bold text-gray-900">{user?.firstName} {user?.lastName}</p>
+                                        <p className="text-xs text-gray-500">{profileTypes.find(p => p.key === user?.profileType)?.label || user?.profileType} Member</p>
+                                    </div>
+                                </div>
+
+                                <nav className="space-y-1">
+                                    <NavItem id="TRACKING" label="Suivi de Commande" icon={Package} />
+                                    <NavItem id="SUBSCRIPTION" label="Mon Abonnement" icon={Crown} />
+                                    <NavItem id="SECURITY" label="Sécurité" icon={Shield} />
+                                    <NavItem id="PERSONAL" label="Info. Personnelles" icon={User} />
+                                    <NavItem id="BILLING" label="Info. Facturation" icon={CreditCard} />
+                                    <NavItem id="SHIPPING" label="Info. Livraison" icon={MapPin} />
+                                    <NavItem id="HISTORY" label="Historique" icon={Clock} />
+                                </nav>
+                            </div>
+
+                            <div className="p-6 border-t">
+                                <button
+                                    onClick={() => {
+                                        setIsDrawerOpen(false);
+                                        logout();
+                                    }}
+                                    className="w-full flex items-center space-x-3 px-4 py-3 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 font-medium transition"
+                                >
+                                    <LogOut size={18} />
+                                    <span>Déconnexion</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
 
-                    {/* Sidebar */}
-                    <div className="md:col-span-1">
+                    {/* Desktop Sidebar (hidden on mobile) */}
+                    <div className="hidden md:block md:col-span-1">
                         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
                             <div className="flex items-center space-x-3 mb-6">
                                 <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-grandmax-blue font-bold text-xl">

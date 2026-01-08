@@ -1,5 +1,6 @@
 "use client";
 
+import { useCart } from "@/lib/context/CartContext";
 import ProductCard from "../product/ProductCard";
 import { getOnSaleProducts } from "@/lib/api";
 import { Product } from "@/types/product";
@@ -8,6 +9,7 @@ import { useEffect, useState } from "react";
 
 
 export default function PromoSection() {
+    const { addToCart } = useCart();
     const [products, setProducts] = useState<Product[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
@@ -48,10 +50,19 @@ export default function PromoSection() {
                                 key={product.id}
                                 id={product.slug}
                                 name={product.name}
-                                image={product.image}
+                                image={product.image || "/placeholder-product.png"}
                                 vendor={product.vendor?.name || "Vendeur"}
-                                price={parseFloat(String(product.price))}
-                                salePrice={product.salePrice ? parseFloat(String(product.salePrice)) : undefined}
+                                price={Number.parseFloat(String(product.price))}
+                                salePrice={product.salePrice ? Number.parseFloat(String(product.salePrice)) : undefined}
+                                onAddToCart={() => addToCart({
+                                    id: product.id,
+                                    title: product.name,
+                                    image: product.image || "/placeholder-product.png",
+                                    price: Number.parseFloat(String(product.price)) || 0,
+                                    vendor: product.vendor?.name || "Boutique Officielle",
+                                    vendorSlug: product.vendor?.slug,
+                                    salePrice: Number.parseFloat(String(product.salePrice)) || 0
+                                })}
                             />
                         ))}
                         {products.length === 0 && (

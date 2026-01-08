@@ -78,18 +78,18 @@ export default function PromotionsPage() {
                                     key={product.id}
                                     id={product.slug}
                                     name={product.name}
-                                    image={product.image}
+                                    image={product.image || "/placeholder-product.png"}
                                     vendor={product.vendor?.name || "Vendeur"}
-                                    price={parseFloat(String(product.price))}
-                                    salePrice={product.salePrice ? parseFloat(String(product.salePrice)) : undefined}
+                                    price={Number.parseFloat(String(product.price))}
+                                    salePrice={product.salePrice ? Number.parseFloat(String(product.salePrice)) : undefined}
                                     onAddToCart={() => addToCart({
                                         id: product.id,
                                         title: product.name,
                                         image: product.image || "/placeholder-product.png",
-                                        price: parseFloat(String(product.price)),
+                                        price: Number.parseFloat(String(product.price)),
                                         vendor: product.vendor?.name || "Vendeur",
                                         vendorSlug: product.vendor?.slug,
-                                        salePrice: product.salePrice ? parseFloat(String(product.salePrice)) : parseFloat(String(product.price))
+                                        salePrice: product.salePrice ? Number.parseFloat(String(product.salePrice)) : Number.parseFloat(String(product.price))
                                     })}
                                 />
                             ))}

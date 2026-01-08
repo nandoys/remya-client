@@ -1,7 +1,36 @@
-import { CreateOrderPayload, CreateOrderResponse } from "@/types/order";
+import { CreateOrderPayload, CreateOrderResponse, GetActiveOrdersResponse } from "@/types/order";
 import { GetCategoryResponse, GetProductsResponse } from "@/types/product";
 
 const API_BASE_URL = "https://api.grandmaxinfinity.com/wp-json/gmi/v1/marketplace";
+
+function extractJson(text: string): any {
+    try {
+        const jsonStart = text.indexOf('{');
+        const jsonEnd = text.lastIndexOf('}');
+        const arrayStart = text.indexOf('[');
+        const arrayEnd = text.lastIndexOf(']');
+
+        let start = -1;
+        let end = -1;
+
+        if (jsonStart !== -1 && (arrayStart === -1 || jsonStart < arrayStart)) {
+            start = jsonStart;
+            end = jsonEnd;
+        } else if (arrayStart !== -1) {
+            start = arrayStart;
+            end = arrayEnd;
+        }
+
+        if (start !== -1 && end !== -1 && end > start) {
+            const jsonString = text.substring(start, end + 1);
+            return JSON.parse(jsonString);
+        }
+    } catch (e) {
+        console.error("Failed to parse extracted JSON:", e);
+    }
+    return JSON.parse(text); // Fallback to normal parsing
+}
+
 
 export async function getCategories(): Promise<GetCategoryResponse> {
     try {
@@ -13,7 +42,8 @@ export async function getCategories(): Promise<GetCategoryResponse> {
             throw new Error(`Failed to fetch categories: ${response.statusText}`);
         }
 
-        return await response.json();
+        const text = await response.text();
+        return extractJson(text);
     } catch (error) {
         console.error("Error fetching categories:", error);
         return { success: false, data: [] };
@@ -30,7 +60,8 @@ export async function getFeaturedProducts(page: number = 1, perPage: number = 20
             throw new Error(`Failed to fetch featured products: ${response.statusText}`);
         }
 
-        return await response.json();
+        const text = await response.text();
+        return extractJson(text);
     } catch (error) {
         console.error("Error fetching featured products:", error);
         return { success: false, data: { products: [], meta: { page: 1, perPage: perPage, total: 0, totalPage: 0 } } };
@@ -47,7 +78,8 @@ export async function getOnSaleProducts(page: number = 1, perPage: number = 20):
             throw new Error(`Failed to fetch on-sale products: ${response.statusText}`);
         }
 
-        return await response.json();
+        const text = await response.text();
+        return extractJson(text);
     } catch (error) {
         console.error("Error fetching on-sale products:", error);
         return { success: false, data: { products: [], meta: { page: 1, perPage: perPage, total: 0, totalPage: 0 } } };
@@ -64,7 +96,8 @@ export async function getNewProducts(page: number = 1, perPage: number = 20): Pr
             throw new Error(`Failed to fetch new products: ${response.statusText}`);
         }
 
-        return await response.json();
+        const text = await response.text();
+        return extractJson(text);
     } catch (error) {
         console.error("Error fetching new products:", error);
         return { success: false, data: { products: [], meta: { page: 1, perPage: perPage, total: 0, totalPage: 0 } } };
@@ -81,7 +114,8 @@ export async function getBestSellerProducts(page: number = 1, perPage: number = 
             throw new Error(`Failed to fetch best-seller products: ${response.statusText}`);
         }
 
-        return await response.json();
+        const text = await response.text();
+        return extractJson(text);
     } catch (error) {
         console.error("Error fetching best-seller products:", error);
         return { success: false, data: { products: [], meta: { page: 1, perPage: perPage, total: 0, totalPage: 0 } } };
@@ -159,6 +193,7 @@ export interface MeResponse {
         subscription: Subscription;
         permission: Permission;
     };
+    status?: number;
 }
 
 export interface DeliveryQuotePayload {
@@ -190,7 +225,8 @@ export async function loginCustomer(username: string, password: string): Promise
             body: JSON.stringify({ username, password }),
         });
 
-        const result = await response.json();
+        const text = await response.text();
+        const result = extractJson(text);
         if (!response.ok) {
             return { error: result.message || "Identifiants invalides." };
         }
@@ -209,13 +245,20 @@ export async function getMe(token: string): Promise<MeResponse> {
             },
         });
 
-        const result = await response.json();
-        return result;
+        const status = response.status;
+        const text = await response.text();
+        const result = extractJson(text);
+
+        return {
+            ...result,
+            status
+        };
     } catch (error) {
         console.error("Error fetching user data:", error);
         return {
             success: false,
-            data: {} as any
+            data: {} as any,
+            status: 0 // Indicates a network error or exception
         };
     }
 }
@@ -230,7 +273,8 @@ export async function registerCustomer(data: RegisterCustomerData): Promise<Regi
             body: JSON.stringify(data),
         });
 
-        const result = await response.json();
+        const text = await response.text();
+        const result = extractJson(text);
         return result;
     } catch (error) {
         console.error("Error registering customer:", error);
@@ -244,7 +288,8 @@ export async function registerCustomer(data: RegisterCustomerData): Promise<Regi
 export async function getProfileTypes(): Promise<ProfileTypesResponse> {
     try {
         const response = await fetch(`${API_BASE_URL}/customers/profiles`);
-        const result = await response.json();
+        const text = await response.text();
+        const result = extractJson(text);
         return result;
     } catch (error) {
         console.error("Error fetching profile types:", error);
@@ -270,7 +315,8 @@ export async function createOrderApi(data: CreateOrderPayload, token?: string): 
             body: JSON.stringify(data),
         });
 
-        const result = await response.json();
+        const text = await response.text();
+        const result = extractJson(text);
         return result;
     } catch (error) {
         console.error("Error creating order:", error);
@@ -289,13 +335,43 @@ export async function getOrder(orderId: string, token: string): Promise<{ succes
             },
         });
 
-        const result = await response.json();
+        const text = await response.text();
+        const result = extractJson(text);
         return result;
     } catch (error) {
         console.error("Error fetching order:", error);
         return {
             success: false,
             data: "Une erreur s'est produite lors de la récupération de la commande."
+        };
+    }
+}
+
+export async function getActiveOrders(token: string, page: number = 1, perPage: number = 10): Promise<GetActiveOrdersResponse> {
+    try {
+        const response = await fetch(`${API_BASE_URL}/customers/orders/active?page=${page}&per_page=${perPage}`, {
+            next: { revalidate: 3600 }, // Cache for 1 hour
+            headers: {
+                'Authorization': `Bearer ${token}`,
+            },
+        });
+
+        const text = await response.text();
+        const result = extractJson(text);
+        return result;
+    } catch (error) {
+        console.error("Error fetching active orders:", error);
+        return {
+            success: false,
+            data: {
+                orders: [],
+                meta: {
+                    total: 0,
+                    page: 0,
+                    perPage: 0,
+                    totalPage: 0
+                }
+            }
         };
     }
 }
@@ -310,7 +386,8 @@ export async function getDeliveryQuote(data: DeliveryQuotePayload): Promise<Deli
             body: JSON.stringify(data),
         });
 
-        const result = await response.json();
+        const text = await response.text();
+        const result = extractJson(text);
         return result;
     } catch (error) {
         console.error("Error fetching delivery quote:", error);

@@ -8,7 +8,7 @@ import { User, Lock, Mail } from "lucide-react";
 import PasswordInput from "@/components/ui/PasswordInput";
 
 export default function LoginPage() {
-    const { login, isAuthenticated } = useAuth();
+    const { login, isAuthenticated, isLoading: isAuthLoading } = useAuth();
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -19,10 +19,12 @@ export default function LoginPage() {
 
     // Redirect if already logged in
     useEffect(() => {
-        if (isAuthenticated) {
+        if (!isAuthLoading && isAuthenticated) {
             router.push('/account');
         }
-    }, [isAuthenticated, router]);
+    }, [isAuthenticated, isAuthLoading, router]);
+
+    if (isAuthLoading) return null;
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
@@ -117,9 +119,14 @@ export default function LoginPage() {
                             <button
                                 type="submit"
                                 disabled={isLoading}
-                                className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-grandmax-blue hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-grandmax-blue disabled:opacity-50"
+                                className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-grandmax-blue hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-grandmax-blue disabled:opacity-50 gap-2"
                             >
-                                {isLoading ? "Connexion..." : "Se connecter"}
+                                {isLoading ? (
+                                    <>
+                                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                        <span>Connexion...</span>
+                                    </>
+                                ) : "Se connecter"}
                             </button>
                         </div>
                     </form>

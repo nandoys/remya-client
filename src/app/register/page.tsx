@@ -10,7 +10,7 @@ import PasswordInput from "@/components/ui/PasswordInput";
 import CustomSelect from "@/components/ui/CustomSelect";
 
 export default function RegisterPage() {
-    const { register, isAuthenticated, profileTypes } = useAuth();
+    const { register, isAuthenticated, profileTypes, isLoading: isAuthLoading } = useAuth();
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -27,10 +27,12 @@ export default function RegisterPage() {
 
     // Redirect if already logged in
     useEffect(() => {
-        if (isAuthenticated) {
+        if (!isAuthLoading && isAuthenticated) {
             router.push('/account');
         }
-    }, [isAuthenticated, router]);
+    }, [isAuthenticated, isAuthLoading, router]);
+
+    if (isAuthLoading) return null;
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
@@ -48,9 +50,6 @@ export default function RegisterPage() {
         e.preventDefault();
         setIsLoading(true);
         setError(null);
-
-        // Simulate Recaptcha V3 Check
-        console.log("Validating Recaptcha v3...");
 
         // Basic Validation
         if (!formData.firstName || !formData.lastName || !formData.email || !formData.phone || !formData.password) {
@@ -192,9 +191,14 @@ export default function RegisterPage() {
                             <button
                                 type="submit"
                                 disabled={isLoading}
-                                className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-grandmax-blue hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-grandmax-blue disabled:opacity-50"
+                                className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-grandmax-blue hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-grandmax-blue disabled:opacity-50 gap-2"
                             >
-                                {isLoading ? "Inscription en cours..." : "S'inscrire"}
+                                {isLoading ? (
+                                    <>
+                                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                        <span>Inscription en cours...</span>
+                                    </>
+                                ) : "S'inscrire"}
                             </button>
                         </div>
                     </form>
