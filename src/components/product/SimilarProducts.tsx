@@ -10,6 +10,7 @@ const SIMILAR_PRODUCTS = [
         image: "https://images.unsplash.com/photo-1593642632823-8f78536788c6?auto=format&fit=crop&q=80&w=300",
         vendor: "Dell Official",
         price: 2800,
+        slug: "dell-xps-15",
     },
     {
         id: 102,
@@ -17,6 +18,7 @@ const SIMILAR_PRODUCTS = [
         image: "https://images.unsplash.com/photo-1544731612-de7f96afe55f?auto=format&fit=crop&q=80&w=300",
         vendor: "HP Store",
         price: 1950,
+        slug: "hp-spectre-x360",
     },
     {
         id: 103,
@@ -25,6 +27,7 @@ const SIMILAR_PRODUCTS = [
         vendor: "Asus Gaming",
         price: 2200,
         salePrice: 1999,
+        slug: "asus-rog-zephyrus",
     },
     {
         id: 104,
@@ -32,6 +35,7 @@ const SIMILAR_PRODUCTS = [
         image: "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&q=80&w=300",
         vendor: "Lenovo",
         price: 1800,
+        slug: "lenovo-thinkpad-x1",
     }
 ];
 
