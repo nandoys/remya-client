@@ -13,8 +13,8 @@ export interface Category {
     label: string;
     slug: string;
     icon?: string; // Optional icon name
-    image: string | null; // Main category image
-    subcategories: SubCategory[];
+    image?: string | null; // Main category image
+    subcategories?: SubCategory[];
 }
 
 
@@ -55,6 +55,7 @@ export interface Product {
     lat?: number;
     lng?: number;
     type: 'simple' | 'variable';
+    category: Category;
     attributes?: Attribute[];
     variations?: Variation[];
 }

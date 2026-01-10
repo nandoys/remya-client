@@ -46,7 +46,7 @@ export default function SubCategoryPage() {
     }
 
     const category = categories.find(c => c.slug === slug || c.id.toString() === slug);
-    const subcategory = category?.subcategories.find(s => s.slug === subslug || s.id.toString() === subslug);
+    const subcategory = category?.subcategories?.find(s => s.slug === subslug || s.id.toString() === subslug);
 
     if (!category || !subcategory) {
         return notFound();
@@ -118,6 +118,7 @@ export default function SubCategoryPage() {
                             key={product.id}
                             id={product.id}
                             name={product.name}
+                            slug={product.slug}
                             image={product.image}
                             vendor={product.vendor}
                             price={product.price}

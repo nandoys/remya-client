@@ -100,6 +100,7 @@ export default function CategoryPage() {
                             key={product.id}
                             id={product.id}
                             name={product.name}
+                            slug={product.slug}
                             image={product.image}
                             vendor={product.vendor}
                             price={product.price}

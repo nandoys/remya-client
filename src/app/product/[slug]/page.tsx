@@ -24,7 +24,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                     <div className="max-w-[1400px] mx-auto px-4 py-3 text-sm text-gray-500 flex items-center gap-2">
                         <Link href="/" className="hover:text-grandmax-blue">Accueil</Link>
                         <ChevronRight size={14} />
-                        <Link href="/category/electronics" className="hover:text-grandmax-blue">Électronique</Link>
+                        <Link href={`/category/${product.category.slug}`} className="hover:text-grandmax-blue">{product.category.label}</Link>
                         <ChevronRight size={14} />
                         <span className="text-gray-900 font-medium truncate">{product.name}</span>
                     </div>
