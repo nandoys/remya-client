@@ -74,7 +74,7 @@ export default function MegaMenu({ isOpen, onClose, isMobile }: MegaMenuProps) {
                                     {category.label}
                                 </div>
                                 <div className="p-4 grid grid-cols-2 gap-4">
-                                    {category.subcategories.map((sub) => (
+                                    {category.subcategories?.map((sub) => (
                                         <Link
                                             key={sub.id}
                                             href={`/category/${category.slug}/${sub.slug}`}
@@ -147,7 +147,7 @@ export default function MegaMenu({ isOpen, onClose, isMobile }: MegaMenuProps) {
                             </div>
 
                             <div className="grid grid-cols-3 gap-6">
-                                {hoveredCategory.subcategories.map((sub) => (
+                                {hoveredCategory.subcategories?.map((sub) => (
                                     <Link
                                         key={sub.id}
                                         href={`/category/${hoveredCategory.slug}/${sub.slug}`}
