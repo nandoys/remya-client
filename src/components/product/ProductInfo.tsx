@@ -52,7 +52,12 @@ export default function ProductInfo({ product }: ProductInfoProps) {
         }
 
         const price = currentVariation ? (currentVariation.salePrice || currentVariation.price) : (product.salePrice || product.price);
-        const image = currentVariation?.image || product.images[0];
+
+        // Safety for images
+        const validImages = Array.isArray(product.images) ? product.images.filter(img => typeof img === 'string' && img !== '') : [];
+        const fallbackImage = typeof product.image === 'string' && product.image !== '' ? product.image : "https://placehold.co/600x600?text=GrandMax";
+
+        const image = currentVariation?.image || validImages[0] || fallbackImage;
         const id = currentVariation ? currentVariation.id : product.id;
 
         const salePrice = currentVariation ? currentVariation.salePrice : product.salePrice;
@@ -60,10 +65,10 @@ export default function ProductInfo({ product }: ProductInfoProps) {
         addToCart({
             id: id,
             title: product.name,
-            price: price,
+            price: price || 0,
             image: image,
             vendor: product.vendor.name,
-            vendorSlug: product.vendor.slug,
+            vendorSlug: product.vendor.slug || 'unknown',
             salePrice: salePrice || 0,
             quantity: quantity,
             lat: product.lat,
@@ -227,15 +232,15 @@ export default function ProductInfo({ product }: ProductInfoProps) {
                 </div>
             </div>
 
-            {/* Specs Preview */}
-            {Object.keys(product.specifications).length > 0 && (
+            {/* Attributes Preview */}
+            {product.attributes && product.attributes.length > 0 && (
                 <div className="mt-4">
                     <h3 className="font-bold text-sm mb-3 uppercase tracking-wide text-gray-500">Caractéristiques</h3>
                     <div className="grid grid-cols-2 gap-y-2 text-sm">
-                        {Object.entries(product.specifications).slice(0, 4).map(([key, value]) => (
-                            <div key={key} className="flex flex-col">
-                                <span className="text-gray-500">{key}</span>
-                                <span className="font-medium text-gray-900">{value}</span>
+                        {product.attributes.slice(0, 4).map((attr) => (
+                            <div key={attr.name} className="flex flex-col">
+                                <span className="text-gray-500">{attr.name}</span>
+                                <span className="font-medium text-gray-900">{attr.options.join(", ")}</span>
                             </div>
                         ))}
                     </div>

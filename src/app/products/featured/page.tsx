@@ -10,11 +10,12 @@ import Pagination from "@/components/ui/Pagination";
 import Link from "next/link";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { Meta } from "@/types/common";
+import { Product } from "@/types/product";
 
 export default function FeaturedProductsPage() {
     const { addToCart } = useCart();
     const { region } = useRegion();
-    const [products, setProducts] = useState<any[]>([]);
+    const [products, setProducts] = useState<Product[]>([]);
     const [meta, setMeta] = useState<Meta>({ page: 1, perPage: 8, total: 0, totalPage: 0 });
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -86,6 +87,7 @@ export default function FeaturedProductsPage() {
                                     key={product.id}
                                     id={product.id}
                                     name={product.name}
+                                    slug={product.slug}
                                     image={product.image || "/placeholder-product.png"}
                                     vendor={product.vendor?.name || "Boutique Officielle"}
                                     price={Number.parseFloat(String(product.price)) || 0}

@@ -52,6 +52,7 @@ export default function FeaturedSection() {
                                 key={product.id}
                                 id={product.id}
                                 name={product.name}
+                                slug={product.slug}
                                 image={product.image || "/placeholder-product.png"}
                                 vendor={product.vendor?.name || "Boutique Officielle"}
                                 price={Number.parseFloat(String(product.price)) || 0}

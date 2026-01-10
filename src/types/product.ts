@@ -20,6 +20,7 @@ export interface Category {
 
 export interface Attribute {
     name: string;
+    slug?: string;
     options: string[];
 }
 
@@ -47,7 +48,6 @@ export interface Product {
         name: string;
         slug: string;
     };
-    specifications: Record<string, string>;
     stock: number;
     isNew?: boolean;
     isBestSeller?: boolean;

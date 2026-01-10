@@ -76,6 +76,7 @@ export default function NewProductsPage() {
                                     key={product.id}
                                     id={product.slug}
                                     name={product.name}
+                                    slug={product.slug}
                                     image={product.image || "/placeholder-product.png"}
                                     vendor={product.vendor?.name || "Vendeur"}
                                     price={Number.parseFloat(String(product.price))}

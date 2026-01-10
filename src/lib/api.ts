@@ -1,5 +1,5 @@
 import { CreateOrderPayload, CreateOrderResponse, GetActiveOrdersResponse } from "@/types/order";
-import { GetCategoryResponse, GetProductsResponse } from "@/types/product";
+import { GetCategoryResponse, GetProductsResponse, Product } from "@/types/product";
 
 const API_BASE_URL = "https://api.grandmaxinfinity.com/wp-json/gmi/v1/marketplace";
 
@@ -118,7 +118,25 @@ export async function getBestSellerProducts(page: number = 1, perPage: number = 
         return extractJson(text);
     } catch (error) {
         console.error("Error fetching best-seller products:", error);
-        return { success: false, data: { products: [], meta: { page: 1, perPage: perPage, total: 0, totalPage: 0 } } };
+        return { success: false, data: { products: [], meta: { page: 1, perPage: perPage, total: 0, totalPage: 1 } } };
+    }
+}
+
+export async function getProductBySlug(slug: string): Promise<{ success: boolean; data: Product | { not_found: string } }> {
+    try {
+        const response = await fetch(`${API_BASE_URL}/product/${slug}`, {
+            cache: 'no-store'
+        });
+
+        if (!response.ok) {
+            throw new Error(`Failed to fetch product: ${response.statusText}`);
+        }
+
+        const text = await response.text();
+        return extractJson(text);
+    } catch (error) {
+        console.error("Error fetching product by slug:", error);
+        return { success: false, data: { not_found: "Produit introuvable" } };
     }
 }
 
