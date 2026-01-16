@@ -19,7 +19,12 @@ export default function ProductCard({ id, name, image, vendor, price, salePrice,
     return (
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex flex-col hover:shadow-md transition group">
             <Link href={`/product/${slug}`} className="relative aspect-square mb-3 bg-gray-50 rounded-md overflow-hidden block">
-                <Image src={image} alt={name} fill className="object-cover group-hover:scale-105 transition duration-300" />
+                <Image
+                    src={image}
+                    alt={name || "Produit GrandMax"}
+                    fill
+                    className="object-cover group-hover:scale-105 transition duration-300"
+                />
                 {salePrice && (
                     <span className="absolute top-2 left-2 bg-grandmax-red text-white text-xs font-bold px-2 py-1 rounded z-10">
                         PROMO
@@ -37,11 +42,11 @@ export default function ProductCard({ id, name, image, vendor, price, salePrice,
                     <div className="flex items-baseline gap-2 mb-3">
                         {salePrice ? (
                             <>
-                                <span className="text-grandmax-red font-bold text-lg">${salePrice.toLocaleString()}</span>
-                                <span className="text-gray-400 text-sm line-through">${price.toLocaleString()}</span>
+                                <span className="text-grandmax-red font-bold text-lg">${(Number(salePrice) || 0).toLocaleString()}</span>
+                                <span className="text-gray-400 text-sm line-through">${(Number(price) || 0).toLocaleString()}</span>
                             </>
                         ) : (
-                            <span className="text-grandmax-dark font-bold text-lg">${price.toLocaleString()}</span>
+                            <span className="text-grandmax-dark font-bold text-lg">${(Number(price) || 0).toLocaleString()}</span>
                         )}
                     </div>
 

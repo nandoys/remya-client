@@ -3,6 +3,29 @@ import { GetCategoryResponse, GetProductsResponse, Product } from "@/types/produ
 
 const API_BASE_URL = "https://api.grandmaxinfinity.com/wp-json/gmi/v1/marketplace";
 
+async function fetchWithRetry(url: string, options: RequestInit = {}, retries: number = 2, timeout: number = 10000): Promise<Response> {
+    const controller = new AbortController();
+    const id = setTimeout(() => controller.abort(), timeout);
+
+    try {
+        const response = await fetch(url, {
+            ...options,
+            signal: controller.signal
+        });
+        clearTimeout(id);
+        return response;
+    } catch (error: any) {
+        clearTimeout(id);
+        if (retries > 0 && (error.name === 'AbortError' || error.message?.includes('fetch failed') || error.name === 'ConnectTimeoutError')) {
+            console.warn(`Retrying fetch to ${url}. Retries left: ${retries - 1}`);
+            // Exponential backoff
+            await new Promise(resolve => setTimeout(resolve, 1000 * (3 - retries)));
+            return fetchWithRetry(url, options, retries - 1, timeout);
+        }
+        throw error;
+    }
+}
+
 function extractJson(text: string): any {
     try {
         const jsonStart = text.indexOf('{');
@@ -34,7 +57,7 @@ function extractJson(text: string): any {
 
 export async function getCategories(): Promise<GetCategoryResponse> {
     try {
-        const response = await fetch(`${API_BASE_URL}/products/categories?with_subcategories=true`, {
+        const response = await fetchWithRetry(`${API_BASE_URL}/products/categories?with_subcategories=true`, {
             next: { revalidate: 3600 } // Cache for 1 hour
         });
 
@@ -52,7 +75,7 @@ export async function getCategories(): Promise<GetCategoryResponse> {
 
 export async function getFeaturedProducts(page: number = 1, perPage: number = 20): Promise<GetProductsResponse> {
     try {
-        const response = await fetch(`${API_BASE_URL}/products/featured?page=${page}&per_page=${perPage}`, {
+        const response = await fetchWithRetry(`${API_BASE_URL}/products/featured?page=${page}&per_page=${perPage}`, {
             next: { revalidate: 3600 } // Cache for 1 hour
         });
 
@@ -70,7 +93,7 @@ export async function getFeaturedProducts(page: number = 1, perPage: number = 20
 
 export async function getOnSaleProducts(page: number = 1, perPage: number = 20): Promise<GetProductsResponse> {
     try {
-        const response = await fetch(`${API_BASE_URL}/products/on-sale?page=${page}&per_page=${perPage}`, {
+        const response = await fetchWithRetry(`${API_BASE_URL}/products/on-sale?page=${page}&per_page=${perPage}`, {
             next: { revalidate: 3600 } // Cache for 1 hour
         });
 
@@ -88,7 +111,7 @@ export async function getOnSaleProducts(page: number = 1, perPage: number = 20):
 
 export async function getNewProducts(page: number = 1, perPage: number = 20): Promise<GetProductsResponse> {
     try {
-        const response = await fetch(`${API_BASE_URL}/products/new?page=${page}&per_page=${perPage}`, {
+        const response = await fetchWithRetry(`${API_BASE_URL}/products/new?page=${page}&per_page=${perPage}`, {
             next: { revalidate: 3600 } // Cache for 1 hour
         });
 
@@ -106,7 +129,7 @@ export async function getNewProducts(page: number = 1, perPage: number = 20): Pr
 
 export async function getBestSellerProducts(page: number = 1, perPage: number = 20): Promise<GetProductsResponse> {
     try {
-        const response = await fetch(`${API_BASE_URL}/products/best-sellers?page=${page}&per_page=${perPage}`, {
+        const response = await fetchWithRetry(`${API_BASE_URL}/products/best-sellers?page=${page}&per_page=${perPage}`, {
             next: { revalidate: 3600 } // Cache for 1 hour
         });
 
@@ -124,9 +147,13 @@ export async function getBestSellerProducts(page: number = 1, perPage: number = 
 
 export async function getProductBySlug(slug: string): Promise<{ success: boolean; data: Product | { not_found: string } }> {
     try {
-        const response = await fetch(`${API_BASE_URL}/product/${slug}`, {
+        const response = await fetchWithRetry(`${API_BASE_URL}/product/${slug}`, {
             cache: 'no-store'
         });
+
+        if (response.status === 404) {
+            return { success: false, data: { not_found: "Produit introuvable" } };
+        }
 
         if (!response.ok) {
             throw new Error(`Failed to fetch product: ${response.statusText}`);
@@ -235,7 +262,7 @@ export interface DeliveryQuoteResponse {
 
 export async function loginCustomer(username: string, password: string): Promise<TokenResponse | { error: string }> {
     try {
-        const response = await fetch("https://api.grandmaxinfinity.com/wp-json/jwt-auth/v1/token", {
+        const response = await fetchWithRetry("https://api.grandmaxinfinity.com/wp-json/jwt-auth/v1/token", {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -257,7 +284,7 @@ export async function loginCustomer(username: string, password: string): Promise
 
 export async function getMe(token: string): Promise<MeResponse> {
     try {
-        const response = await fetch(`${API_BASE_URL}/customers/me`, {
+        const response = await fetchWithRetry(`${API_BASE_URL}/customers/me`, {
             headers: {
                 'Authorization': `Bearer ${token}`,
             },
@@ -283,7 +310,7 @@ export async function getMe(token: string): Promise<MeResponse> {
 
 export async function registerCustomer(data: RegisterCustomerData): Promise<RegisterCustomerResponse> {
     try {
-        const response = await fetch(`${API_BASE_URL}/customers/register`, {
+        const response = await fetchWithRetry(`${API_BASE_URL}/customers/register`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -305,7 +332,7 @@ export async function registerCustomer(data: RegisterCustomerData): Promise<Regi
 
 export async function getProfileTypes(): Promise<ProfileTypesResponse> {
     try {
-        const response = await fetch(`${API_BASE_URL}/customers/profiles`);
+        const response = await fetchWithRetry(`${API_BASE_URL}/customers/profiles`);
         const text = await response.text();
         const result = extractJson(text);
         return result;
@@ -327,7 +354,7 @@ export async function createOrderApi(data: CreateOrderPayload, token?: string): 
             headers['Authorization'] = `Bearer ${token}`;
         }
 
-        const response = await fetch(`${API_BASE_URL}/customers/orders/create`, {
+        const response = await fetchWithRetry(`${API_BASE_URL}/customers/orders/create`, {
             method: 'POST',
             headers,
             body: JSON.stringify(data),
@@ -347,7 +374,7 @@ export async function createOrderApi(data: CreateOrderPayload, token?: string): 
 
 export async function getOrder(orderId: string, token: string): Promise<{ success: boolean; data: any | string }> {
     try {
-        const response = await fetch(`${API_BASE_URL}/customers/orders/${orderId}`, {
+        const response = await fetchWithRetry(`${API_BASE_URL}/customers/orders/${orderId}`, {
             headers: {
                 'Authorization': `Bearer ${token}`,
             },
@@ -367,7 +394,7 @@ export async function getOrder(orderId: string, token: string): Promise<{ succes
 
 export async function getActiveOrders(token: string, page: number = 1, perPage: number = 10): Promise<GetActiveOrdersResponse> {
     try {
-        const response = await fetch(`${API_BASE_URL}/customers/orders/active?page=${page}&per_page=${perPage}`, {
+        const response = await fetchWithRetry(`${API_BASE_URL}/customers/orders/active?page=${page}&per_page=${perPage}`, {
             next: { revalidate: 3600 }, // Cache for 1 hour
             headers: {
                 'Authorization': `Bearer ${token}`,
@@ -396,7 +423,7 @@ export async function getActiveOrders(token: string, page: number = 1, perPage: 
 
 export async function getDeliveryQuote(data: DeliveryQuotePayload): Promise<DeliveryQuoteResponse> {
     try {
-        const response = await fetch("https://api.grandmaxinfinity.com/wp-json/gmi/v1/deliverers/delivery/quote", {
+        const response = await fetchWithRetry("https://api.grandmaxinfinity.com/wp-json/gmi/v1/deliverers/delivery/quote", {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -418,5 +445,23 @@ export async function getDeliveryQuote(data: DeliveryQuotePayload): Promise<Deli
                 currency: "USD"
             }
         };
+    }
+}
+
+export async function searchProducts(term: string, page: number = 1, perPage: number = 16): Promise<GetProductsResponse> {
+    try {
+        const response = await fetchWithRetry(`${API_BASE_URL}/products/search?term=${term}&page=${page}&per_page=${perPage}`, {
+            cache: 'no-store'
+        });
+
+        if (!response.ok) {
+            throw new Error(`Failed to search products: ${response.statusText}`);
+        }
+
+        const text = await response.text();
+        return extractJson(text);
+    } catch (error) {
+        console.error("Error searching products:", error);
+        return { success: false, data: { products: [], meta: { page: 1, perPage: perPage, total: 0, totalPage: 0 } } };
     }
 }

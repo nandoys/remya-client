@@ -65,7 +65,7 @@ export default function Header() {
                         <span>+242 06 000 00 00</span>
                     </div>
                     <div className="flex items-center gap-4">
-                        <Link href="#">Vendre sur GrandMax</Link>
+                        <Link href="https://pro.grandmaxinfinity.com" target="_blank">Vendre sur GrandMax</Link>
                         {isAuthenticated && (
                             <>
                                 <Link href="/orders">

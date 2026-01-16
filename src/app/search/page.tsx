@@ -1,31 +1,84 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { ALL_PRODUCTS } from "@/lib/constants/products";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import ProductCard from "@/components/product/ProductCard";
 import { useCart } from "@/lib/context/CartContext";
 import Link from "next/link";
-import { ChevronRight, Search } from "lucide-react";
-import { Suspense } from "react";
+import { ChevronRight, Search, ChevronLeft } from "lucide-react";
+import { Suspense, useEffect, useState } from "react";
+import { searchProducts } from "@/lib/api";
+import { Product } from "@/types/product";
 
 function SearchResults() {
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
     const searchParams = useSearchParams();
+    const router = useRouter();
+    const pathname = usePathname();
     const query = searchParams.get("q") || "";
+    const currentPage = Number(searchParams.get("page")) || 1;
     const { addToCart } = useCart();
 
-    const normalizedQuery = query.toLowerCase().trim();
+    const [products, setProducts] = useState<Product[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
+    const [totalResults, setTotalResults] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
 
-    const filteredProducts = ALL_PRODUCTS.filter((product) => {
-        if (!normalizedQuery) return false;
+    useEffect(() => {
+        if (!mounted) return;
+        async function fetchResults() {
+            if (!query.trim()) {
+                setProducts([]);
+                setTotalResults(0);
+                setTotalPages(0);
+                return;
+            }
 
-        const matchesTitle = product.name.toLowerCase().includes(normalizedQuery);
-        const matchesVendor = product.vendor.toLowerCase().includes(normalizedQuery);
-        // Add safeguard for sku/supplierCode in case data is missing during dev
-        const matchesSku = product.sku ? product.sku.toLowerCase().includes(normalizedQuery) : false;
-        const matchesSupplierCode = product.supplierCode ? product.supplierCode.toLowerCase().includes(normalizedQuery) : false;
+            setIsLoading(true);
+            try {
+                const response = await searchProducts(query, currentPage);
+                if (response.success) {
+                    setProducts(response.data.products);
+                    setTotalResults(response.data.meta.total);
+                    setTotalPages(response.data.meta.totalPage);
+                } else {
+                    setProducts([]);
+                    setTotalResults(0);
+                    setTotalPages(0);
+                }
+            } catch (error) {
+                console.error("Failed to fetch search results:", error);
+                setProducts([]);
+                setTotalResults(0);
+                setTotalPages(0);
+            } finally {
+                setIsLoading(false);
+            }
+        }
 
-        return matchesTitle || matchesVendor || matchesSku || matchesSupplierCode;
-    });
+        fetchResults();
+    }, [query, currentPage]);
+
+    const handlePageChange = (newPage: number) => {
+        const params = new URLSearchParams(searchParams.toString());
+        params.set("page", newPage.toString());
+        router.push(`${pathname}?${params.toString()}`);
+    };
+
+    if (!mounted) {
+        return (
+            <div className="max-w-[1400px] mx-auto px-4 py-8">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    {[...Array(6)].map((_, i) => (
+                        <div key={i} className="bg-gray-100 rounded-lg animate-pulse aspect-[3/4]"></div>
+                    ))}
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="max-w-[1400px] mx-auto px-4 py-8">
@@ -39,27 +92,76 @@ function SearchResults() {
                 <h1 className="text-2xl font-bold flex items-center gap-3">
                     Résultats pour <span className="text-grandmax-blue">"{query}"</span>
                 </h1>
-                <p className="text-gray-500 mt-2">
-                    {filteredProducts.length} produit{filteredProducts.length !== 1 ? "s" : ""} trouvé{filteredProducts.length !== 1 ? "s" : ""}
-                </p>
+                {!isLoading && (
+                    <p className="text-gray-500 mt-2">
+                        {totalResults} produit{totalResults !== 1 ? "s" : ""} trouvé{totalResults !== 1 ? "s" : ""}
+                    </p>
+                )}
             </div>
 
-            {filteredProducts.length > 0 ? (
+            {isLoading ? (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                    {filteredProducts.map((product) => (
-                        <ProductCard
-                            key={product.id}
-                            id={product.id}
-                            name={product.name}
-                            slug={product.slug}
-                            image={product.image}
-                            vendor={product.vendor}
-                            price={product.price}
-                            salePrice={(product as any).salePrice}
-                            onAddToCart={() => addToCart(product)}
-                        />
+                    {[...Array(6)].map((_, i) => (
+                        <div key={i} className="bg-gray-100 rounded-lg animate-pulse aspect-[3/4]"></div>
                     ))}
                 </div>
+            ) : products.length > 0 ? (
+                <>
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        {products.map((product, index) => (
+                            <ProductCard
+                                key={`${product.id}-${index}`}
+                                id={product.id}
+                                name={product.name}
+                                slug={product.slug}
+                                image={product.image || "/placeholder-product.png"}
+                                vendor={product.vendor?.name || "Boutique"}
+                                price={Number.parseFloat(String(product.price)) || 0}
+                                salePrice={Number.parseFloat(String(product.salePrice)) || undefined}
+                                onAddToCart={() => addToCart({
+                                    id: product.id,
+                                    title: product.name,
+                                    image: product.image || "/placeholder-product.png",
+                                    vendor: product.vendor?.name || "Boutique",
+                                    vendorSlug: product.vendor?.slug || "",
+                                    price: Number.parseFloat(String(product.price)) || 0,
+                                    salePrice: Number.parseFloat(String(product.salePrice)) || Number.parseFloat(String(product.price)) || 0,
+                                    lat: product.lat,
+                                    lng: product.lng,
+                                    quantity: 1
+                                })}
+                            />
+                        ))}
+                    </div>
+
+                    {totalPages > 1 && (
+                        <div className="mt-12 flex items-center justify-center gap-2">
+                            <button
+                                onClick={() => handlePageChange(currentPage - 1)}
+                                disabled={currentPage === 1}
+                                className="flex items-center justify-center w-10 h-10 border rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition text-gray-600"
+                                aria-label="Page précédente"
+                            >
+                                <ChevronLeft size={20} />
+                            </button>
+
+                            <div className="flex items-center gap-2 px-4 h-10 bg-gray-50 rounded-lg border text-sm font-semibold text-grandmax-dark">
+                                <span>{currentPage}</span>
+                                <span className="text-gray-400">/</span>
+                                <span className="text-gray-400 font-normal">{totalPages}</span>
+                            </div>
+
+                            <button
+                                onClick={() => handlePageChange(currentPage + 1)}
+                                disabled={currentPage === totalPages}
+                                className="flex items-center justify-center w-10 h-10 border rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition text-gray-600"
+                                aria-label="Page suivante"
+                            >
+                                <ChevronRight size={20} />
+                            </button>
+                        </div>
+                    )}
+                </>
             ) : (
                 <div className="text-center py-20 bg-gray-50 rounded-lg">
                     <div className="flex justify-center mb-4">
