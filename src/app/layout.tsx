@@ -29,7 +29,7 @@ export default function RootLayout({
   return (
     <html lang="fr">
       <body className={inter.className} suppressHydrationWarning>
-        <SpeedInsights />
+
         <Providers>
           <RegionProvider>
             <AuthProvider>
@@ -46,6 +46,8 @@ export default function RootLayout({
             </AuthProvider>
           </RegionProvider>
         </Providers>
+        
+        <SpeedInsights />
       </body>
     </html>
   );
