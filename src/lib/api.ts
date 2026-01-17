@@ -73,6 +73,24 @@ export async function getCategories(): Promise<GetCategoryResponse> {
     }
 }
 
+export async function getProductsByCategory(slug: string, page: number = 1, perPage: number = 20): Promise<GetProductsResponse> {
+    try {
+        const response = await fetchWithRetry(`${API_BASE_URL}/products/category/${slug}?page=${page}&per_page=${perPage}`, {
+            next: { revalidate: 3600 } // Cache for 1 hour
+        });
+
+        if (!response.ok) {
+            throw new Error(`Failed to fetch category products: ${response.statusText}`);
+        }
+
+        const text = await response.text();
+        return extractJson(text);
+    } catch (error) {
+        console.error(`Error fetching products for category ${slug}:`, error);
+        return { success: false, data: { products: [], meta: { page: 1, perPage: perPage, total: 0, totalPage: 0 } } };
+    }
+}
+
 export async function getFeaturedProducts(page: number = 1, perPage: number = 20): Promise<GetProductsResponse> {
     try {
         const response = await fetchWithRetry(`${API_BASE_URL}/products/featured?page=${page}&per_page=${perPage}`, {
@@ -147,8 +165,9 @@ export async function getBestSellerProducts(page: number = 1, perPage: number = 
 
 export async function getProductBySlug(slug: string): Promise<{ success: boolean; data: Product | { not_found: string } }> {
     try {
-        console.log(`[DEBUG] getProductBySlug called with slug: ${slug}`);
-        const response = await fetchWithRetry(`${API_BASE_URL}/product/${slug}`, {
+        const encodedSlug = encodeURIComponent(slug);
+        console.log(`[DEBUG] getProductBySlug called with slug: ${slug}, encoded: ${encodedSlug}`);
+        const response = await fetchWithRetry(`${API_BASE_URL}/product/${encodedSlug}`, {
             cache: 'no-store'
         });
 
@@ -156,12 +175,12 @@ export async function getProductBySlug(slug: string): Promise<{ success: boolean
             console.warn(`[DEBUG] Product not found for slug: ${slug} (404)`);
             return { success: false, data: { not_found: "Produit introuvable" } };
         }
- 
+
         if (!response.ok) {
             console.error(`[DEBUG] API Error for slug: ${slug}, status: ${response.status}`);
-            throw new Error(`Failed to fetch product: ${response.statusText}`);
+            throw new Error(`Failed to fetch product: ${response.status.toString()}`);
         }
- 
+
         const text = await response.text();
         const result = extractJson(text);
         console.log(`[DEBUG] getProductBySlug result for ${slug}: success=${result.success}`);

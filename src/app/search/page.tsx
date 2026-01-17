@@ -60,7 +60,7 @@ function SearchResults() {
         }
 
         fetchResults();
-    }, [query, currentPage]);
+    }, [query, currentPage, mounted]);
 
     const handlePageChange = (newPage: number) => {
         const params = new URLSearchParams(searchParams.toString());
