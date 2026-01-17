@@ -4,6 +4,7 @@ import { Toaster } from "react-hot-toast";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { SpeedInsights } from "@vercel/speed-insights/next"
 import Providers from "@/components/Providers";
 import { RegionProvider } from "@/lib/context/RegionContext";
 import { OrderProvider } from "@/lib/context/OrderContext";
@@ -28,6 +29,7 @@ export default function RootLayout({
   return (
     <html lang="fr">
       <body className={inter.className} suppressHydrationWarning>
+        <SpeedInsights />
         <Providers>
           <RegionProvider>
             <AuthProvider>
