@@ -1,20 +1,57 @@
+"use client";
+
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import ProductGallery from "@/components/product/ProductGallery";
 import ProductInfo from "@/components/product/ProductInfo";
 import SimilarProducts from "@/components/product/SimilarProducts";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Loader2 } from "lucide-react";
 import { getProductBySlug } from "@/lib/api";
-import { notFound } from "next/navigation";
+import { notFound, useParams } from "next/navigation";
+import { Product } from "@/types/product";
 
-export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
-    const { slug } = await params;
-    const response = await getProductBySlug(slug);
+export default function ProductPage() {
+    const params = useParams();
+    const slug = params.slug as string;
 
-    if (!response.success || 'not_found' in response.data) {
-        notFound();
+    const [product, setProduct] = useState<Product | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isNotFound, setIsNotFound] = useState(false);
+
+    useEffect(() => {
+        async function fetchProduct() {
+            setIsLoading(true);
+            try {
+                const response = await getProductBySlug(slug);
+                if (!response.success || 'not_found' in response.data) {
+                    setIsNotFound(true);
+                } else {
+                    setProduct(response.data as Product);
+                }
+            } catch (err) {
+                console.error("Error fetching product detail:", err);
+                setIsNotFound(true);
+            } finally {
+                setIsLoading(false);
+            }
+        }
+        if (slug) fetchProduct();
+    }, [slug]);
+
+    if (isLoading) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-white">
+                <div className="flex flex-col items-center gap-4">
+                    <Loader2 className="w-12 h-12 text-grandmax-blue animate-spin" />
+                    <p className="text-gray-500 font-medium">Chargement du produit...</p>
+                </div>
+            </div>
+        );
     }
 
-    const product = response.data;
+    if (isNotFound || !product) {
+        return notFound();
+    }
 
     return (
         <>

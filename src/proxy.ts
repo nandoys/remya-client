@@ -17,6 +17,12 @@ export default function proxy(request: NextRequest) {
         return NextResponse.redirect(url);
     }
 
+    if (isCanadaDomain && !isCanadaIP && !hostname.includes('localhost')) {
+        const url = request.nextUrl.clone();
+        url.hostname = 'grandmaxinfinity.com';
+        return NextResponse.redirect(url);
+    }
+
     // 2. Response Headers: Pass region to client components via header
     // (Client components can read this via a provider that reads a cookie or similar, 
     // but easier for now is to just rely on client-side context that checks window.location.hostname
