@@ -147,20 +147,25 @@ export async function getBestSellerProducts(page: number = 1, perPage: number = 
 
 export async function getProductBySlug(slug: string): Promise<{ success: boolean; data: Product | { not_found: string } }> {
     try {
+        console.log(`[DEBUG] getProductBySlug called with slug: ${slug}`);
         const response = await fetchWithRetry(`${API_BASE_URL}/product/${slug}`, {
             cache: 'no-store'
         });
 
         if (response.status === 404) {
+            console.warn(`[DEBUG] Product not found for slug: ${slug} (404)`);
             return { success: false, data: { not_found: "Produit introuvable" } };
         }
-
+ 
         if (!response.ok) {
+            console.error(`[DEBUG] API Error for slug: ${slug}, status: ${response.status}`);
             throw new Error(`Failed to fetch product: ${response.statusText}`);
         }
-
+ 
         const text = await response.text();
-        return extractJson(text);
+        const result = extractJson(text);
+        console.log(`[DEBUG] getProductBySlug result for ${slug}: success=${result.success}`);
+        return result;
     } catch (error) {
         console.error("Error fetching product by slug:", error);
         return { success: false, data: { not_found: "Produit introuvable" } };
