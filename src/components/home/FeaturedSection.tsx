@@ -50,22 +50,7 @@ export default function FeaturedSection() {
                         {products.map((product) => (
                             <ProductCard
                                 key={product.id}
-                                id={product.id}
-                                name={product.name}
-                                slug={product.slug}
-                                image={product.image || "/placeholder-product.png"}
-                                vendor={product.vendor?.name || "Boutique Officielle"}
-                                price={Number.parseFloat(String(product.price)) || 0}
-                                salePrice={Number.parseFloat(String(product.salePrice)) || undefined}
-                                onAddToCart={() => addToCart({
-                                    id: product.id,
-                                    title: product.name,
-                                    image: product.image || "/placeholder-product.png",
-                                    price: Number.parseFloat(String(product.price)) || 0,
-                                    vendor: product.vendor?.name || "Boutique Officielle",
-                                    vendorSlug: product.vendor?.slug,
-                                    salePrice: Number.parseFloat(String(product.salePrice)) || 0
-                                })}
+                                product={product}
                             />
                         ))}
                         {products.length === 0 && (

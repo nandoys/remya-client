@@ -37,9 +37,10 @@ export default function Footer() {
                     <h3 className="text-lg font-bold mb-6">Liens Rapides</h3>
                     <ul className="space-y-3 text-gray-400 text-sm">
                         <li><Link href="#" className="hover:text-grandmax-blue transition">À propos de nous</Link></li>
-                        <li><Link href="#" className="hover:text-grandmax-blue transition">Nos produits</Link></li>
+                        <li><Link href="/store" className="hover:text-grandmax-blue transition">Nos produits</Link></li>
                         <li><Link href="#" className="hover:text-grandmax-blue transition">Promotions</Link></li>
-                        <li><Link href="#" className="hover:text-grandmax-blue transition">Devenir vendeur</Link></li>
+                        <li><Link href="https://pro.grandmaxinfinity.com" className="hover:text-grandmax-blue transition">Devenir vendeur</Link></li>
+                        <li><Link href="https://tmax.grandmaxinfinity.com" className="hover:text-grandmax-blue transition">Devenir livreur</Link></li>
                         <li><Link href="#" className="hover:text-grandmax-blue transition">Contactez-nous</Link></li>
                     </ul>
                 </div>
@@ -48,8 +49,8 @@ export default function Footer() {
                 <div>
                     <h3 className="text-lg font-bold mb-6">Service Client</h3>
                     <ul className="space-y-3 text-gray-400 text-sm">
-                        <li><Link href="#" className="hover:text-grandmax-blue transition">Mon Compte</Link></li>
-                        <li><Link href="#" className="hover:text-grandmax-blue transition">Suivre ma commande</Link></li>
+                        <li><Link href="/account" className="hover:text-grandmax-blue transition">Mon Compte</Link></li>
+                        <li><Link href="/orders" className="hover:text-grandmax-blue transition">Suivre ma commande</Link></li>
                         <li><Link href="#" className="hover:text-grandmax-blue transition">Politique de retour</Link></li>
                         <li><Link href="#" className="hover:text-grandmax-blue transition">Politique de confidentialité</Link></li>
                         <li><Link href="#" className="hover:text-grandmax-blue transition">Conditions d'utilisation</Link></li>

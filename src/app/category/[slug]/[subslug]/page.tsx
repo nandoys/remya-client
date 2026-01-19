@@ -1,27 +1,53 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import ProductCard from "@/components/product/ProductCard";
-import { useCart } from "@/lib/context/CartContext";
-import { ALL_PRODUCTS } from "@/lib/constants/products";
-import { notFound, useParams } from "next/navigation";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
-import Image from "next/image";
+import { useCart } from "@/lib/context/CartContext";
 import { useCategories } from "@/lib/context/CategoryContext";
-
+import { notFound, useParams } from "next/navigation";
+import { ChevronRight, Loader2 } from "lucide-react";
+import Image from "next/image";
+import { getProductsBySubCategory } from "@/lib/api";
+import { Product } from "@/types/product";
+import { Meta } from "@/types/common";
+import Pagination from "@/components/ui/Pagination";
 
 export default function SubCategoryPage() {
     const params = useParams();
     const slug = params.slug as string;
     const subslug = params.subslug as string;
     const { addToCart } = useCart();
-    const { categories, isLoading, error } = useCategories();
+    const { categories, isLoading: categoriesLoading, error } = useCategories();
 
-    if (isLoading) {
+    const [products, setProducts] = useState<Product[]>([]);
+    const [meta, setMeta] = useState<Meta>({ page: 1, perPage: 16, total: 0, totalPage: 0 });
+    const [isLoading, setIsLoading] = useState(true);
+    const [page, setPage] = useState(1);
+
+    useEffect(() => {
+        const fetchProducts = async () => {
+            setIsLoading(true);
+            try {
+                const response = await getProductsBySubCategory(subslug, page, 16);
+                if (response.success) {
+                    setProducts(response.data.products);
+                    setMeta(response.data.meta);
+                }
+            } catch (err) {
+                console.error("Error fetching subcategory products:", err);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchProducts();
+    }, [subslug, page]);
+
+    if (categoriesLoading) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-white">
                 <div className="flex flex-col items-center gap-4">
-                    <div className="w-12 h-12 border-4 border-grandmax-blue border-t-transparent rounded-full animate-spin"></div>
+                    <Loader2 className="w-12 h-12 text-grandmax-blue animate-spin" />
                     <p className="text-gray-500 font-medium">Chargement...</p>
                 </div>
             </div>
@@ -52,20 +78,10 @@ export default function SubCategoryPage() {
         return notFound();
     }
 
-    // Improved product filtering
-    const products = ALL_PRODUCTS.filter(p => {
-        const pCat = p.category.toLowerCase();
-        const pSub = p.subcategory.toLowerCase();
-        const cSlug = category.slug.toLowerCase();
-        const sSlug = subcategory.slug.toLowerCase();
-        const cLabel = category.label.toLowerCase();
-        const sLabel = subcategory.label.toLowerCase();
-
-        const matchCat = pCat === slug || pCat === cSlug || cLabel.includes(pCat) || pCat.includes(cSlug);
-        const matchSub = pSub === subslug || pSub === sSlug || sLabel.includes(pSub) || pSub.includes(sSlug);
-
-        return matchCat && matchSub;
-    });
+    const handlePageChange = (newPage: number) => {
+        setPage(newPage);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
 
     return (
         <div className="bg-white min-h-screen">
@@ -112,28 +128,37 @@ export default function SubCategoryPage() {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                    {products.map((product) => (
-                        <ProductCard
-                            key={product.id}
-                            id={product.id}
-                            name={product.name}
-                            slug={product.slug}
-                            image={product.image}
-                            vendor={product.vendor}
-                            price={product.price}
-                            salePrice={(product as any).salePrice}
-                            onAddToCart={() => addToCart(product)}
-                        />
-                    ))}
-                    {products.length === 0 && (
-                        <div className="col-span-full py-20 text-center">
-                            <p className="text-gray-500 text-lg">Aucun produit trouvé dans cette sous-catégorie pour le moment.</p>
+                {isLoading ? (
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        {[...Array(8)].map((_, i) => (
+                            <div key={i} className="bg-gray-100 rounded-lg animate-pulse aspect-[3/4]"></div>
+                        ))}
+                    </div>
+                ) : (
+                    <>
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                            {products.map((product) => (
+                                <ProductCard
+                                    key={product.id}
+                                    product={product}
+                                />
+                            ))}
+                            {products.length === 0 && (
+                                <div className="col-span-full py-20 text-center">
+                                    <p className="text-gray-500 text-lg">Aucun produit trouvé dans cette sous-catégorie pour le moment.</p>
+                                </div>
+                            )}
                         </div>
-                    )}
-                </div>
+
+                        <Pagination
+                            currentPage={meta.page}
+                            totalPages={meta.totalPage}
+                            onPageChange={handlePageChange}
+                            className="mt-12"
+                        />
+                    </>
+                )}
             </main>
         </div>
     );
 }
-

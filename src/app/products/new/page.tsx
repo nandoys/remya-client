@@ -74,22 +74,7 @@ export default function NewProductsPage() {
                             {products.map((product) => (
                                 <ProductCard
                                     key={product.id}
-                                    id={product.slug}
-                                    name={product.name}
-                                    slug={product.slug}
-                                    image={product.image || "/placeholder-product.png"}
-                                    vendor={product.vendor?.name || "Vendeur"}
-                                    price={Number.parseFloat(String(product.price))}
-                                    salePrice={product.salePrice ? Number.parseFloat(String(product.salePrice)) : undefined}
-                                    onAddToCart={() => addToCart({
-                                        id: product.id,
-                                        title: product.name,
-                                        image: product.image || "/placeholder-product.png",
-                                        price: Number.parseFloat(String(product.price)),
-                                        vendor: product.vendor?.name || "Vendeur",
-                                        vendorSlug: product.vendor?.slug,
-                                        salePrice: product.salePrice ? Number.parseFloat(String(product.salePrice)) : Number.parseFloat(String(product.price))
-                                    })}
+                                    product={product}
                                 />
                             ))}
                             {products.length === 0 && (

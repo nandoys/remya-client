@@ -75,7 +75,7 @@ export async function getCategories(): Promise<GetCategoryResponse> {
 
 export async function getProductsByCategory(slug: string, page: number = 1, perPage: number = 20): Promise<GetProductsResponse> {
     try {
-        const response = await fetchWithRetry(`${API_BASE_URL}/products/category/${slug}?page=${page}&per_page=${perPage}`, {
+        const response = await fetchWithRetry(`${API_BASE_URL}/products/by-category?category=${slug}&page=${page}&per_page=${perPage}`, {
             next: { revalidate: 3600 } // Cache for 1 hour
         });
 
@@ -87,6 +87,24 @@ export async function getProductsByCategory(slug: string, page: number = 1, perP
         return extractJson(text);
     } catch (error) {
         console.error(`Error fetching products for category ${slug}:`, error);
+        return { success: false, data: { products: [], meta: { page: 1, perPage: perPage, total: 0, totalPage: 0 } } };
+    }
+}
+
+export async function getProductsBySubCategory(slug: string, page: number = 1, perPage: number = 20): Promise<GetProductsResponse> {
+    try {
+        const response = await fetchWithRetry(`${API_BASE_URL}/products/by-category?subcategory=${slug}&page=${page}&per_page=${perPage}`, {
+            next: { revalidate: 3600 } // Cache for 1 hour
+        });
+
+        if (!response.ok) {
+            throw new Error(`Failed to fetch subcategory products: ${response.statusText}`);
+        }
+
+        const text = await response.text();
+        return extractJson(text);
+    } catch (error) {
+        console.error(`Error fetching products for subcategory ${slug}:`, error);
         return { success: false, data: { products: [], meta: { page: 1, perPage: perPage, total: 0, totalPage: 0 } } };
     }
 }

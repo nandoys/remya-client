@@ -111,25 +111,7 @@ function SearchResults() {
                         {products.map((product, index) => (
                             <ProductCard
                                 key={`${product.id}-${index}`}
-                                id={product.id}
-                                name={product.name}
-                                slug={product.slug}
-                                image={product.image || "/placeholder-product.png"}
-                                vendor={product.vendor?.name || "Boutique"}
-                                price={Number.parseFloat(String(product.price)) || 0}
-                                salePrice={Number.parseFloat(String(product.salePrice)) || undefined}
-                                onAddToCart={() => addToCart({
-                                    id: product.id,
-                                    title: product.name,
-                                    image: product.image || "/placeholder-product.png",
-                                    vendor: product.vendor?.name || "Boutique",
-                                    vendorSlug: product.vendor?.slug || "",
-                                    price: Number.parseFloat(String(product.price)) || 0,
-                                    salePrice: Number.parseFloat(String(product.salePrice)) || Number.parseFloat(String(product.price)) || 0,
-                                    lat: product.lat,
-                                    lng: product.lng,
-                                    quantity: 1
-                                })}
+                                product={product}
                             />
                         ))}
                     </div>
