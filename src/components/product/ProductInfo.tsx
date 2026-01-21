@@ -32,7 +32,7 @@ export default function ProductInfo({ product }: ProductInfoProps) {
     useEffect(() => {
         if (product.type === 'variable' && product.variations) {
             const variation = product.variations.find(v => {
-                return Object.entries(v.attributes).every(([key, value]) => selectedAttributes[key] === value);
+                return Object.entries(v.attributes).every(([index, attr]) => selectedAttributes[attr.name] === attr.value);
             });
             setCurrentVariation(variation || null);
         }
