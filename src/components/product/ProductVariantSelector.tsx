@@ -40,8 +40,11 @@ export default function ProductVariantSelector({
     useEffect(() => {
         if (product.type === 'variable' && product.variations) {
             const variation = product.variations.find(v => {
-                return Object.entries(v.attributes).every(([key, value]) => selectedAttributes[key] === value);
+                return Object.entries(v.attributes).every(([index, attr]) => selectedAttributes[attr.name] === attr.value);
             });
+
+            console.log('selectedAttributes', selectedAttributes)
+            
             setCurrentVariation(variation || null);
         }
     }, [selectedAttributes, product]);
@@ -68,7 +71,7 @@ export default function ProductVariantSelector({
             return;
         }
 
-        const price = currentVariation ? (currentVariation.salePrice || currentVariation.price) : (product.salePrice || product.price);
+        const price = currentVariation ? currentVariation.price : product.price;
 
         // Safety for images
         const validImages = Array.isArray(product.images) ? product.images.filter(img => typeof img === 'string' && img !== '') : [];

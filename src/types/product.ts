@@ -26,11 +26,17 @@ export interface Attribute {
 
 export interface Variation {
     id: string;
-    attributes: Record<string, string>;
+    attributes: VariationAttribute[];
     price: number;
     salePrice?: number;
     stock: number;
     image?: string;
+}
+
+export interface VariationAttribute {
+    name: string;
+    slug?: string;
+    value: string;
 }
 
 export interface Product {
