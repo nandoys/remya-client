@@ -43,13 +43,11 @@ export default function ProductGallery({ images = [], title }: ProductGalleryPro
             )}
 
             {/* Main Image */}
-            <div className="flex-1 relative aspect-square bg-gray-50 rounded-lg overflow-hidden border border-gray-100">
-                <Image
+            <div className="flex-1 relative bg-gray-50 rounded-lg overflow-hidden border border-gray-100 h-fit">
+                <img
                     src={displayImages[currentIndex]}
                     alt={title}
-                    fill
-                    className="object-contain p-4"
-                    priority
+                    className="w-full h-auto object-contain"
                 />
             </div>
         </div>
