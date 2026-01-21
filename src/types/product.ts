@@ -64,6 +64,7 @@ export interface Product {
     category: Category;
     attributes?: Attribute[];
     variations?: Variation[];
+    similar?: Product[];
 }
 
 export interface GetProductsResponse {

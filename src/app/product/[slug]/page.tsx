@@ -77,7 +77,7 @@ export default function ProductPage() {
                     </div>
 
                     <div className="mt-12">
-                        <SimilarProducts />
+                        <SimilarProducts products={product.similar || []} />
                     </div>
                 </main>
             </div>
