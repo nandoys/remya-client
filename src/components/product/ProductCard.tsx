@@ -62,14 +62,27 @@ export default function ProductCard({ product, className = "" }: ProductCardProp
 
                     <div className="mt-auto">
                         <div className="flex items-baseline gap-2 mb-3">
-                            {product.salePrice ? (
-                                <>
-                                    <span className="text-grandmax-red font-bold text-lg">${(Number(product.salePrice) || 0).toLocaleString()}</span>
-                                    <span className="text-gray-400 text-sm line-through">${(Number(product.price) || 0).toLocaleString()}</span>
-                                </>
-                            ) : (
-                                <span className="text-grandmax-dark font-bold text-lg">${(Number(product.price) || 0).toLocaleString()}</span>
-                            )}
+                            {(() => {
+                                let displayPrice = Number(product.price) || 0;
+                                let displaySalePrice = Number(product.salePrice) || 0;
+
+                                if (product.type === 'variable' && displayPrice === 0 && product.variations && product.variations.length > 0) {
+                                    displayPrice = Number(product.variations[0].price) || 0;
+                                    displaySalePrice = Number(product.variations[0].salePrice) || 0;
+                                }
+
+                                if (displaySalePrice > 0) {
+                                    return (
+                                        <>
+                                            <span className="text-grandmax-red font-bold text-lg">${displaySalePrice.toLocaleString()}</span>
+                                            <span className="text-gray-400 text-sm line-through">${displayPrice.toLocaleString()}</span>
+                                        </>
+                                    );
+                                }
+                                return (
+                                    <span className="text-grandmax-dark font-bold text-lg">${displayPrice.toLocaleString()}</span>
+                                );
+                            })()}
                         </div>
 
                         <button

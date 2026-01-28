@@ -44,7 +44,7 @@ export default function ProductVariantSelector({
             });
 
             console.log('selectedAttributes', selectedAttributes)
-            
+
             setCurrentVariation(variation || null);
         }
     }, [selectedAttributes, product]);
@@ -101,8 +101,23 @@ export default function ProductVariantSelector({
         handleClose();
     };
 
-    const activePrice = currentVariation ? currentVariation.price : product.price;
-    const activeSalePrice = currentVariation ? currentVariation.salePrice : product.salePrice;
+    const getInitialPrice = () => {
+        if (product.type === 'variable' && product.variations && product.variations.length > 0) {
+            const firstVar = product.variations[0];
+            return {
+                price: Number(product.price) || Number(firstVar.price) || 0,
+                salePrice: Number(product.salePrice) || Number(firstVar.salePrice) || 0
+            };
+        }
+        return {
+            price: Number(product.price) || 0,
+            salePrice: Number(product.salePrice) || 0
+        };
+    };
+
+    const initialPrices = getInitialPrice();
+    const activePrice = currentVariation ? currentVariation.price : initialPrices.price;
+    const activeSalePrice = currentVariation ? currentVariation.salePrice : initialPrices.salePrice;
     const displayPrice = activeSalePrice || activePrice;
 
     return (

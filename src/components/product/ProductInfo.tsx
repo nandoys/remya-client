@@ -80,8 +80,23 @@ export default function ProductInfo({ product }: ProductInfoProps) {
         });
     };
 
-    const activePrice = currentVariation ? currentVariation.price : product.price;
-    const activeSalePrice = currentVariation ? currentVariation.salePrice : product.salePrice;
+    const getInitialPrice = () => {
+        if (product.type === 'variable' && product.variations && product.variations.length > 0) {
+            const firstVar = product.variations[0];
+            return {
+                price: product.price || firstVar.price,
+                salePrice: product.salePrice || firstVar.salePrice
+            };
+        }
+        return {
+            price: product.price,
+            salePrice: product.salePrice
+        };
+    };
+
+    const initialPrices = getInitialPrice();
+    const activePrice = currentVariation ? currentVariation.price : initialPrices.price;
+    const activeSalePrice = currentVariation ? currentVariation.salePrice : initialPrices.salePrice;
 
     // Fallback if variation doesn't have specific price (though it should), use product price?
     // Usually variations override price.
