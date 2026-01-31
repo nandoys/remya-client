@@ -105,7 +105,8 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
         // Build sub-orders logic
         const payload: CreateOrderPayload = {
             subOrders: {},
-            customer: orderData.customer
+            customer: orderData.customer,
+            payment_method: orderData.paymentMethod
         };
 
         if (Array.isArray(orderData.subOrders)) {
@@ -162,6 +163,7 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
                             status: 'PREPARING' // Start at PREPARING
                         })),
                         globalStatus: 'PREPARING',
+                        paymentMethod: orderData.paymentMethod,
                         driver: {
                             name: "",
                             phone: "",

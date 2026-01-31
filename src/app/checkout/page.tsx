@@ -4,7 +4,7 @@ import { useCart } from "@/lib/context/CartContext";
 import { useOrder } from "@/lib/context/OrderContext";
 import { useAuth, ProfileType } from "@/lib/context/AuthContext";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getDeliveryQuote, DeliveryQuoteResponse } from "@/lib/api";
+import { getDeliveryQuote, DeliveryQuoteResponse, initCinetPayPayment } from "@/lib/api";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { MapPin, AlertCircle, User, Mail, Phone, Home, ArrowRight, X, Loader2 } from "lucide-react";
 import PhoneInput from "@/components/ui/PhoneInput";
@@ -36,6 +36,7 @@ function CheckoutContent() {
     const [userLocation, setUserLocation] = useState<{ lat: number, lng: number } | null>(null);
     const [deliveryQuote, setDeliveryQuote] = useState<DeliveryQuoteResponse['data'] | null>(null);
     const [isCalculatingShipping, setIsCalculatingShipping] = useState(false);
+    const [shippingError, setShippingError] = useState<string | null>(null);
     const [loadingLocation, setLoadingLocation] = useState(false);
 
     // Form State - Extended for Registration & Billing & Shipping
@@ -84,6 +85,21 @@ function CheckoutContent() {
     const [authMode, setAuthMode] = useState<'login' | 'register'>('register');
     const [authError, setAuthError] = useState<string | null>(null);
     const [showErrors, setShowErrors] = useState(false);
+    const [paymentMethod, setPaymentMethod] = useState<string>("");
+    const [tld, setTld] = useState<string>("com");
+
+    useEffect(() => {
+        if (typeof window !== "undefined") {
+            const hostname = window.location.hostname;
+            if (hostname.endsWith(".ca")) {
+                setTld("ca");
+                setPaymentMethod("stripe");
+            } else {
+                setTld("com");
+                setPaymentMethod("cinetpay");
+            }
+        }
+    }, []);
 
     // ... (keep existing maps code) ...
     // Google Maps Loader
@@ -290,6 +306,7 @@ function CheckoutContent() {
         if (userLocation && itemsByVendor) {
             const fetchQuote = async () => {
                 setIsCalculatingShipping(true);
+                setShippingError(null);
                 try {
                     const allItems: { productId: string | number, quantity: number }[] = [];
                     Object.values(itemsByVendor).forEach(items => {
@@ -313,10 +330,14 @@ function CheckoutContent() {
                     });
 
                     if (response.success) {
-                        setDeliveryQuote(response.data);
+                        setDeliveryQuote(response.data as DeliveryQuoteResponse['data']);
+                    } else {
+                        setDeliveryQuote(null);
+                        setShippingError(typeof response.data === 'string' ? response.data : (response as any).message || "Calcul itinéraire impossible");
                     }
                 } catch (error) {
                     console.error("Error fetching shipping quote:", error);
+                    setShippingError("Erreur lors du calcul des frais de livraison.");
                 } finally {
                     setIsCalculatingShipping(false);
                 }
@@ -348,7 +369,7 @@ function CheckoutContent() {
     // If NOT authenticated, we only validate identity.
     // If authenticated, we require full form (Location + Billing + Shipping).
     const isFormValid = isAuthenticated
-        ? (userLocation && isIdentityValid && isBillingValid && isShippingValid)
+        ? (userLocation && isIdentityValid && isBillingValid && isShippingValid && paymentMethod && deliveryQuote)
         : isIdentityValid;
 
     if (loadError) return <div className="p-8 text-center text-red-500">Error loading Google Maps.</div>;
@@ -407,14 +428,15 @@ function CheckoutContent() {
             const orderId = await createOrder({
                 totalPrice: grandTotal,
                 subOrders,
+                paymentMethod,
                 customer: {
                     location: userLocation,
                     billing: {
-                        firstName: formData.billingFirstName,
-                        lastName: formData.billingLastName,
+                        first_name: formData.billingFirstName,
+                        last_name: formData.billingLastName,
                         company: formData.billingCompany,
-                        address1: formData.billingAddress1,
-                        address2: formData.billingAddress2,
+                        address_1: formData.billingAddress1,
+                        address_2: formData.billingAddress2,
                         city: formData.billingCity,
                         state: formData.billingState,
                         postcode: formData.billingPostcode,
@@ -423,11 +445,11 @@ function CheckoutContent() {
                         phone: formData.billingPhone || formData.phone
                     },
                     shipping: {
-                        firstName: shipToDifferentAddress ? formData.shippingFirstName : formData.billingFirstName,
-                        lastName: shipToDifferentAddress ? formData.shippingLastName : formData.billingLastName,
+                        first_name: shipToDifferentAddress ? formData.shippingFirstName : formData.billingFirstName,
+                        last_name: shipToDifferentAddress ? formData.shippingLastName : formData.billingLastName,
                         company: shipToDifferentAddress ? formData.shippingCompany : formData.billingCompany,
-                        address1: shipToDifferentAddress ? formData.shippingAddress1 : formData.billingAddress1,
-                        address2: shipToDifferentAddress ? formData.shippingAddress2 : formData.billingAddress2,
+                        address_1: shipToDifferentAddress ? formData.shippingAddress1 : formData.billingAddress1,
+                        address_2: shipToDifferentAddress ? formData.shippingAddress2 : formData.billingAddress2,
                         city: shipToDifferentAddress ? formData.shippingCity : formData.billingCity,
                         state: shipToDifferentAddress ? formData.shippingState : formData.billingState,
                         postcode: shipToDifferentAddress ? formData.shippingPostcode : formData.billingPostcode,
@@ -439,8 +461,28 @@ function CheckoutContent() {
             }, token);
 
             clearCart();
-            setIsAuthenticating(false);
             console.log("Order Created:", orderId);
+
+            // 4. Handle CinetPay Initialization
+            if (paymentMethod === 'cinetpay') {
+                try {
+                    const initResult = await initCinetPayPayment(orderId);
+                    if (initResult.success && typeof initResult.data === 'object' && initResult.data.payment_url) {
+                        window.location.href = initResult.data.payment_url;
+                        return; // Stop here, browser will redirect
+                    } else {
+                        throw new Error(typeof initResult.data === 'string' ? initResult.data : "Échec de l'initialisation du paiement.");
+                    }
+                } catch (err: any) {
+                    console.error("CinetPay Init Failed:", err);
+                    setAuthError(`Commande créée (#${orderId}), mais l'initialisation du paiement a échoué: ${err.message || "Erreur inconnue"}. Veuillez contacter le support.`);
+                    setIsAuthenticating(false);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    return;
+                }
+            }
+
+            setIsAuthenticating(false);
             router.push(`/order/${orderId}`);
         } catch (error) {
             console.error("Order creation failed:", error);
@@ -457,6 +499,32 @@ function CheckoutContent() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Left Column (Forms) */}
                 <div className="space-y-6">
+                    {/* Auth Error Banner - Visible to ALL users */}
+                    {authError && (
+                        <div className="mb-6 rounded-md bg-red-50 p-4 border border-red-200">
+                            <div className="flex">
+                                <div className="flex-shrink-0">
+                                    <AlertCircle className="h-5 w-5 text-red-400" aria-hidden="true" />
+                                </div>
+                                <div className="ml-3 flex-1">
+                                    <p className="text-sm font-medium text-red-800">
+                                        {authError}
+                                    </p>
+                                </div>
+                                <div className="ml-auto pl-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => setAuthError(null)}
+                                        className="inline-flex rounded-md bg-red-50 p-1.5 text-red-500 hover:bg-red-100"
+                                    >
+                                        <span className="sr-only">Fermer</span>
+                                        <X className="h-5 w-5" aria-hidden="true" />
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {/* Identity / Registration */}
 
                     {!isAuthenticated && (
@@ -485,30 +553,6 @@ function CheckoutContent() {
                             )}
 
                             {/* Auth Error Banner */}
-                            {authError && (
-                                <div className="mb-6 rounded-md bg-red-50 p-4 border border-red-200">
-                                    <div className="flex">
-                                        <div className="flex-shrink-0">
-                                            <AlertCircle className="h-5 w-5 text-red-400" aria-hidden="true" />
-                                        </div>
-                                        <div className="ml-3 flex-1">
-                                            <p className="text-sm font-medium text-red-800">
-                                                {authError}
-                                            </p>
-                                        </div>
-                                        <div className="ml-auto pl-3">
-                                            <button
-                                                type="button"
-                                                onClick={() => setAuthError(null)}
-                                                className="inline-flex rounded-md bg-red-50 p-1.5 text-red-500 hover:bg-red-100"
-                                            >
-                                                <span className="sr-only">Fermer</span>
-                                                <X className="h-5 w-5" aria-hidden="true" />
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
 
                             {(!isAuthenticated && authMode === 'register') && (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -935,6 +979,8 @@ function CheckoutContent() {
                                         <Loader2 size={14} className="animate-spin" />
                                         Calcul...
                                     </span>
+                                ) : shippingError ? (
+                                    <span className="text-red-500 text-xs text-right font-normal">{shippingError}</span>
                                 ) : deliveryQuote ? (
                                     `$${totalShipping.toLocaleString()}`
                                 ) : (
@@ -942,7 +988,7 @@ function CheckoutContent() {
                                 )}
                             </span>
                         </div>
-                        {totalDistance > 0 && (
+                        {deliveryQuote && totalDistance > 0 && (
                             <div className="space-y-1 mb-6 italic">
                                 <div className="flex justify-between items-center text-xs text-gray-400">
                                     <span>Distance totale parcours:</span>
@@ -970,6 +1016,46 @@ function CheckoutContent() {
                         </div>
 
                         {isAuthenticated && (
+                            <div className="mb-6 space-y-4">
+                                <h3 className="font-bold text-gray-700 text-sm border-b pb-2 uppercase">Moyen de paiement</h3>
+                                {tld === "ca" ? (
+                                    <div className={`p-4 border rounded-lg flex items-center gap-3 cursor-pointer transition ${paymentMethod === 'stripe' ? 'border-grandmax-blue bg-blue-50 ring-1 ring-grandmax-blue' : 'border-gray-200 hover:border-gray-300'}`}
+                                        onClick={() => setPaymentMethod('stripe')}>
+                                        <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${paymentMethod === 'stripe' ? 'border-grandmax-blue bg-grandmax-blue' : 'border-gray-300'}`}>
+                                            {paymentMethod === 'stripe' && <div className="w-2 h-2 rounded-full bg-white" />}
+                                        </div>
+                                        <div className="flex-1">
+                                            <p className="font-bold text-gray-800">Stripe Atlas</p>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-3">
+                                        <div className={`p-4 border rounded-lg flex items-center gap-3 cursor-pointer transition ${paymentMethod === 'cinetpay' ? 'border-grandmax-blue bg-blue-50 ring-1 ring-grandmax-blue' : 'border-gray-200 hover:border-gray-300'}`}
+                                            onClick={() => setPaymentMethod('cinetpay')}>
+                                            <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${paymentMethod === 'cinetpay' ? 'border-grandmax-blue bg-grandmax-blue' : 'border-gray-300'}`}>
+                                                {paymentMethod === 'cinetpay' && <div className="w-2 h-2 rounded-full bg-white" />}
+                                            </div>
+                                            <div className="flex-1 flex items-center justify-between">
+                                                <p className="font-bold text-gray-800">CinetPay</p>
+                                                <img src="https://docs.cinetpay.com/images/logo-new.png" alt="CinetPay" className="h-6 object-contain" />
+                                            </div>
+                                        </div>
+                                        <div className={`p-4 border rounded-lg flex items-center gap-3 cursor-pointer transition ${paymentMethod === 'orange_money' ? 'border-grandmax-blue bg-blue-50 ring-1 ring-grandmax-blue' : 'border-gray-200 hover:border-gray-300'}`}
+                                            onClick={() => setPaymentMethod('orange_money')}>
+                                            <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${paymentMethod === 'orange_money' ? 'border-grandmax-blue bg-grandmax-blue' : 'border-gray-300'}`}>
+                                                {paymentMethod === 'orange_money' && <div className="w-2 h-2 rounded-full bg-white" />}
+                                            </div>
+                                            <div className="flex-1 flex items-center justify-between">
+                                                <p className="font-bold text-gray-800">Orange Money</p>
+                                                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Orange_logo.svg/1200px-Orange_logo.svg.png" alt="Orange Money" className="h-6 w-6 object-contain" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {isAuthenticated && (
                             <button
                                 disabled={!isFormValid || isAuthenticating || isCalculatingShipping}
                                 onClick={handleCheckout}
@@ -985,7 +1071,7 @@ function CheckoutContent() {
                         )}
                         {!isFormValid && isAuthenticated && (
                             <p className="text-xs text-center text-red-500 mt-2">
-                                {!userLocation ? "Veuillez définir le lieu de livraison." : "Veuillez remplir tous les champs obligatoires (Position et Facturation)."}
+                                {!userLocation ? "Veuillez définir le lieu de livraison." : shippingError ? "Transport impossible pour cette adresse." : !paymentMethod ? "Veuillez choisir un moyen de paiement." : "Veuillez remplir tous les champs obligatoires (Position et Facturation)."}
                             </p>
                         )}
                     </div>

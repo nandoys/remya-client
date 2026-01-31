@@ -16,7 +16,7 @@ export default function PromoSection() {
     useEffect(() => {
         async function fetchProducts() {
             try {
-                const { data } = await getOnSaleProducts(1, 6);
+                const { data } = await getOnSaleProducts(1, 4);
                 setProducts(data.products);
             } catch (error) {
                 console.error("Error fetching promo products:", error);
@@ -38,13 +38,13 @@ export default function PromoSection() {
                 </div>
 
                 {isLoading ? (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
-                        {[...Array(6)].map((_, i) => (
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        {[...Array(4)].map((_, i) => (
                             <div key={i} className="bg-gray-100 rounded-lg animate-pulse aspect-[3/4]"></div>
                         ))}
                     </div>
                 ) : (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                         {products.map((product) => (
                             <ProductCard
                                 key={product.id}

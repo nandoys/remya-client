@@ -29,6 +29,8 @@ export interface Order {
     totalPrice: number;
     createdAt?: Date;
 
+    paymentMethod: string;
+
     // Multi-vendor Sub-orders
     subOrders: VendorSubOrder[];
 
@@ -65,8 +67,8 @@ export interface CreateOrderPayload {
             first_name: string;
             last_name: string;
             company?: string;
-            address1: string;
-            address2?: string;
+            address_1: string;
+            address_2?: string;
             city: string;
             state: string;
             postcode: string;
@@ -88,6 +90,7 @@ export interface CreateOrderPayload {
             phone?: string;
         };
     };
+    payment_method?: string;
 }
 
 export interface CreateOrderResponse {

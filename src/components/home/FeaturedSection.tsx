@@ -18,7 +18,7 @@ export default function FeaturedSection() {
     useEffect(() => {
         const fetchProducts = async () => {
             try {
-                const response = await getFeaturedProducts(1, 6);
+                const response = await getFeaturedProducts(1, 4);
                 setProducts(response.data.products);
             } catch (err) {
                 console.error("Error in FeaturedSection:", err);
@@ -41,12 +41,12 @@ export default function FeaturedSection() {
 
                 {isLoading ? (
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                        {[...Array(6)].map((_, i) => (
+                        {[...Array(4)].map((_, i) => (
                             <div key={i} className="bg-gray-100 rounded-lg animate-pulse aspect-[3/4]"></div>
                         ))}
                     </div>
                 ) : (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                         {products.map((product) => (
                             <ProductCard
                                 key={product.id}
