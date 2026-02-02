@@ -22,7 +22,7 @@ export interface CartItem {
 
 interface CartContextType {
     items: CartItem[];
-    addToCart: (item: Omit<CartItem, "quantity"> & { quantity?: number }) => void;
+    addToCart: (item: Omit<CartItem, "quantity" | "lat" | "lng"> & { quantity?: number; lat?: string | number; lng?: string | number }) => void;
     removeFromCart: (id: string | number) => void;
     updateQuantity: (id: string | number, quantity: number) => void;
     clearCart: () => void;
@@ -53,7 +53,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         localStorage.setItem("grandmax_cart", JSON.stringify(items));
     }, [items]);
 
-    const addToCart = (newItem: Omit<CartItem, "quantity"> & { quantity?: number }) => {
+    const addToCart = (newItem: Omit<CartItem, "quantity" | "lat" | "lng"> & { quantity?: number; lat?: string | number; lng?: string | number }) => {
         setItems((prev) => {
             const existing = prev.find((i) => i.id === newItem.id);
             const quantityToAdd = newItem.quantity || 1;
@@ -63,7 +63,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
                     i.id === newItem.id ? { ...i, quantity: i.quantity + quantityToAdd } : i
                 );
             }
-            return [...prev, { ...newItem, quantity: quantityToAdd }];
+            // Ensure lat/lng are numbers if present
+            const safeLat = newItem.lat ? Number(newItem.lat) : undefined;
+            const safeLng = newItem.lng ? Number(newItem.lng) : undefined;
+            const finalLat = (safeLat !== undefined && !isNaN(safeLat)) ? safeLat : undefined;
+            const finalLng = (safeLng !== undefined && !isNaN(safeLng)) ? safeLng : undefined;
+
+            return [...prev, {
+                ...newItem,
+                lat: finalLat,
+                lng: finalLng,
+                quantity: quantityToAdd
+            }];
         });
 
         // Check if it's an update or new add for the toast

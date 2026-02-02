@@ -6,7 +6,7 @@ import { useAuth, ProfileType } from "@/lib/context/AuthContext";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getDeliveryQuote, DeliveryQuoteResponse, initCinetPayPayment } from "@/lib/api";
 import { useState, useEffect, useCallback, useRef } from "react";
-import { MapPin, AlertCircle, User, Mail, Phone, Home, ArrowRight, X, Loader2 } from "lucide-react";
+import { MapPin, AlertCircle, Home, ArrowRight, X, Loader2 } from "lucide-react";
 import PhoneInput from "@/components/ui/PhoneInput";
 import PasswordInput from "@/components/ui/PasswordInput";
 import CustomSelect from "@/components/ui/CustomSelect";
@@ -87,6 +87,13 @@ function CheckoutContent() {
     const [showErrors, setShowErrors] = useState(false);
     const [paymentMethod, setPaymentMethod] = useState<string>("");
     const [tld, setTld] = useState<string>("com");
+
+    const [productLocationModal, setProductLocationModal] = useState<{
+        isOpen: boolean;
+        productName: string;
+        lat: number;
+        lng: number;
+    } | null>(null);
 
     useEffect(() => {
         if (typeof window !== "undefined") {
@@ -309,10 +316,18 @@ function CheckoutContent() {
                 setShippingError(null);
                 try {
                     const allItems: { productId: string | number, quantity: number }[] = [];
+                    const vatCartItems: { product_id: string | number; variation_id?: string | number; quantity: number }[] = [];
+
                     Object.values(itemsByVendor).forEach(items => {
                         items.forEach(item => {
                             allItems.push({
                                 productId: item.id,
+                                quantity: item.quantity
+                            });
+
+                            vatCartItems.push({
+                                product_id: item.id,
+                                variation_id: item.variant?.id || 0, // 0 if no variation
                                 quantity: item.quantity
                             });
                         });
@@ -323,10 +338,44 @@ function CheckoutContent() {
                         return;
                     }
 
+                    // Prepare addresses for VAT
+                    // Use shipping address if "Ship to different" is checked, otherwise billing
+                    const shippingAddress = shipToDifferentAddress ? {
+                        country: formData.shippingCountry || "CD",
+                        state: formData.shippingState || "KN", // Default or user input
+                        city: formData.shippingCity || "Kinshasa",
+                        postcode: formData.shippingPostcode || "0000",
+                        address_1: formData.shippingAddress1 || "",
+                        address_2: formData.shippingAddress2 || ""
+                    } : {
+                        country: formData.billingCountry || "CD",
+                        state: formData.billingState || "KN",
+                        city: formData.billingCity || "Kinshasa",
+                        postcode: formData.billingPostcode || "0000",
+                        address_1: formData.billingAddress1 || "",
+                        address_2: formData.billingAddress2 || ""
+                    };
+
+                    const billingAddress = {
+                        country: formData.billingCountry || "CD",
+                        state: formData.billingState || "KN",
+                        city: formData.billingCity || "Kinshasa",
+                        postcode: formData.billingPostcode || "0000",
+                        address_1: formData.billingAddress1 || "",
+                        address_2: formData.billingAddress2 || ""
+                    };
+
                     const response = await getDeliveryQuote({
                         customerLat: userLocation.lat,
                         customerLng: userLocation.lng,
-                        items: allItems
+                        items: allItems,
+                        vat: {
+                            cart: vatCartItems,
+                            shipping: shippingAddress,
+                            billing: billingAddress,
+                            shipping_method: "flat_rate:1", // Default method? Or should be dynamic?
+                            coupons: [] // No coupons implemented yet?
+                        }
                     });
 
                     if (response.success) {
@@ -460,14 +509,12 @@ function CheckoutContent() {
                 }
             }, token);
 
-            clearCart();
-            console.log("Order Created:", orderId);
-
             // 4. Handle CinetPay Initialization
             if (paymentMethod === 'cinetpay') {
                 try {
                     const initResult = await initCinetPayPayment(orderId);
                     if (initResult.success && typeof initResult.data === 'object' && initResult.data.payment_url) {
+                        clearCart(); // Clear only when we are sure to redirect
                         window.location.href = initResult.data.payment_url;
                         return; // Stop here, browser will redirect
                     } else {
@@ -477,11 +524,14 @@ function CheckoutContent() {
                     console.error("CinetPay Init Failed:", err);
                     setAuthError(`Commande créée (#${orderId}), mais l'initialisation du paiement a échoué: ${err.message || "Erreur inconnue"}. Veuillez contacter le support.`);
                     setIsAuthenticating(false);
+                    // Do NOT clear cart here so user can retry
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                     return;
                 }
             }
 
+            // For other payment methods or default flow
+            clearCart();
             setIsAuthenticating(false);
             router.push(`/order/${orderId}`);
         } catch (error) {
@@ -958,10 +1008,46 @@ function CheckoutContent() {
                         <div className="space-y-4 mb-6 border-b pb-6">
                             <h3 className="font-bold text-gray-700 text-sm">Articles par vendeur:</h3>
                             {Object.entries(itemsByVendor).map(([vendor, items]) => (
-                                <div key={vendor} className="flex justify-between text-sm">
-                                    <div>
-                                        <p className="font-medium text-gray-800">{vendor}</p>
-                                        <p className="text-xs text-gray-500">{items.length} articles</p>
+                                <div key={vendor} className="mb-4 last:mb-0">
+                                    <p className="font-medium text-gray-800 bg-gray-50 p-2 rounded mb-2 text-sm">{vendor}</p>
+                                    <div className="space-y-3 pl-2">
+                                        {items.map((item, idx) => (
+                                            <div key={`${item.id}-${idx}`} className="flex justify-between items-start text-sm border-b border-dashed border-gray-100 last:border-0 pb-2 last:pb-0">
+                                                <div className="flex-1">
+                                                    <p className="font-semibold text-gray-700">{item.title}</p>
+                                                    <p className="text-xs text-gray-500">
+                                                        {item.quantity} x ${(item.salePrice || item.price).toLocaleString()}
+                                                    </p>
+                                                    {(item.lat !== undefined && item.lng !== undefined) && (
+                                                        <button
+                                                            onClick={() => {
+                                                                const lat = Number(item.lat);
+                                                                const lng = Number(item.lng);
+                                                                if (!isNaN(lat) && !isNaN(lng)) {
+                                                                    setProductLocationModal({
+                                                                        isOpen: true,
+                                                                        productName: item.title,
+                                                                        lat: lat,
+                                                                        lng: lng
+                                                                    });
+                                                                } else {
+                                                                    alert("Localisation indisponible pour ce produit");
+                                                                }
+                                                            }}
+                                                            className="text-xs text-blue-500 hover:text-blue-700 flex items-center gap-1 mt-1 font-medium transition-colors"
+                                                        >
+                                                            <MapPin size={10} />
+                                                            Voir emplacement
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                <div className="text-right">
+                                                    <span className="font-bold text-gray-900">
+                                                        ${((item.salePrice || item.price) * item.quantity).toLocaleString()}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        ))}
                                     </div>
                                 </div>
                             ))}
@@ -1077,6 +1163,64 @@ function CheckoutContent() {
                     </div>
                 </div>
             </div>
+            {/* Product Location Modal */}
+            {productLocationModal && productLocationModal.isOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="bg-white rounded-lg shadow-xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95">
+                        <div className="p-4 border-b flex justify-between items-center bg-gray-50">
+                            <h3 className="font-bold text-lg text-gray-800 flex items-center gap-2">
+                                <MapPin className="text-grandmax-blue" />
+                                Emplacement de : {productLocationModal.productName}
+                            </h3>
+                            <button
+                                onClick={() => setProductLocationModal(null)}
+                                className="text-gray-400 hover:text-gray-600 transition"
+                            >
+                                <X size={24} />
+                            </button>
+                        </div>
+                        <div className="h-[400px]">
+                            {isLoaded ? (
+                                <GoogleMap
+                                    mapContainerStyle={{ width: '100%', height: '100%' }}
+                                    center={{
+                                        lat: productLocationModal.lat,
+                                        lng: productLocationModal.lng
+                                    }}
+                                    zoom={15}
+                                    options={{
+                                        streetViewControl: false,
+                                        mapTypeControl: false,
+                                        fullscreenControl: false
+                                    }}
+                                >
+                                    <Marker
+                                        position={{
+                                            lat: productLocationModal.lat,
+                                            lng: productLocationModal.lng
+                                        }}
+                                        icon={{
+                                            url: "http://maps.google.com/mapfiles/ms/icons/blue-dot.png"
+                                        }}
+                                    />
+                                </GoogleMap>
+                            ) : (
+                                <div className="h-full flex items-center justify-center text-gray-500">
+                                    Chargement de la carte...
+                                </div>
+                            )}
+                        </div>
+                        <div className="p-4 bg-gray-50 text-right">
+                            <button
+                                onClick={() => setProductLocationModal(null)}
+                                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-md font-medium hover:bg-gray-300 transition"
+                            >
+                                Fermer
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div >
     );
 }

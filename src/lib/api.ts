@@ -290,6 +290,32 @@ export interface DeliveryQuotePayload {
         productId: string | number;
         quantity: number;
     }[];
+    // VAT Parameters
+    vat: {
+        cart: {
+            product_id: string | number;
+            variation_id?: string | number;
+            quantity: number;
+        }[];
+        shipping: {
+            country: string;
+            state: string;
+            city: string;
+            postcode: string;
+            address_1: string;
+            address_2: string;
+        };
+        billing: {
+            country: string;
+            state: string;
+            city: string;
+            postcode: string;
+            address_1: string;
+            address_2: string;
+        };
+        shipping_method: string;
+        coupons: string[];
+    };
 }
 
 export interface DeliveryQuoteResponse {
@@ -400,7 +426,7 @@ export async function createOrderApi(data: CreateOrderPayload, token?: string): 
             method: 'POST',
             headers,
             body: JSON.stringify(data),
-        }, 2, 40000); // 30s timeout
+        }, 2, 30000); // 30s timeout
 
         const text = await response.text();
         const result = extractJson(text);

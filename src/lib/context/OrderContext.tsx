@@ -129,53 +129,34 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
 
             if (apiResult.success) {
                 const orderId = String(apiResult.data);
-                let newOrder: Order | null = null;
 
-                // Attempt to fetch the authoritative order from backend if we have a token
-                if (token) {
-                    try {
-                        const fetchedOrderResult = await getOrder(orderId, token);
-                        if (fetchedOrderResult.success && fetchedOrderResult.data) {
-                            // TODO: Ensure backend response shape matches Order type or map it
-                            // For now assuming the backend returns a structure compatible or we cast it
-                            // If backend returns a different structure, we might need a mapper function
-                            newOrder = fetchedOrderResult.data as Order;
-                        }
-                    } catch (err) {
-                        console.warn("Failed to fetch created order from backend, falling back to local construction", err);
+                // Construct a local optimistic order object for immediate feedback if needed
+                // But for the checkout flow, we are redirecting away, so we don't strictly need to update 'orders' state 
+                // unless we want the order list to be correct when they return.
+                // We'll do a lightweight local construction.
+
+                const newOrder: Order = {
+                    id: orderId,
+                    trackingCode: String(Math.floor(100000 + Math.random() * 900000)), // Temp simulation
+                    customer: orderData.customer,
+                    totalPrice: orderData.totalPrice,
+                    createdAt: new Date(),
+                    subOrders: Array.isArray(orderData.subOrders) ? orderData.subOrders.map((so: any) => ({
+                        vendorName: so.vendorName,
+                        items: so.items,
+                        prepTimeRemaining: 15,
+                        delayRequested: false,
+                        pickedUp: false,
+                        status: 'PREPARING'
+                    })) : [],
+                    globalStatus: 'PREPARING',
+                    paymentMethod: orderData.paymentMethod,
+                    driver: {
+                        name: "",
+                        phone: "",
+                        location: { lat: 0, lng: 0 }
                     }
-                }
-
-                if (!newOrder) {
-                    // Fallback to local construction if fetch failed or no token (guest)
-                    newOrder = {
-                        id: orderId,
-                        trackingCode: String(Math.floor(100000 + Math.random() * 900000)), // Generate random code
-                        customer: orderData.customer,
-                        totalPrice: orderData.totalPrice,
-                        createdAt: new Date(),
-                        subOrders: orderData.subOrders.map((so: any) => ({
-                            vendorName: so.vendorName,
-                            items: so.items,
-                            prepTimeRemaining: 15,
-                            delayRequested: false,
-                            pickedUp: false,
-                            status: 'PREPARING' // Start at PREPARING
-                        })),
-                        globalStatus: 'PREPARING',
-                        paymentMethod: orderData.paymentMethod,
-                        driver: {
-                            name: "",
-                            phone: "",
-                            location: { lat: 0, lng: 0 }
-                        }
-                    };
-                }
-
-                // Ensure dates are Date objects if they came from JSON
-                if (newOrder && typeof newOrder.createdAt === 'string') {
-                    newOrder.createdAt = new Date(newOrder.createdAt);
-                }
+                };
 
                 setOrders(prev => [newOrder, ...prev]);
                 return String(apiResult.data);

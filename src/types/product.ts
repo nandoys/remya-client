@@ -58,8 +58,8 @@ export interface Product {
     isNew?: boolean;
     isBestSeller?: boolean;
     isFeatured?: boolean;
-    lat?: number;
-    lng?: number;
+    lat?: number | string;
+    lng?: number | string;
     type: 'simple' | 'variable';
     category: Category;
     attributes?: Attribute[];
