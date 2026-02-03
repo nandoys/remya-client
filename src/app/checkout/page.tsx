@@ -18,7 +18,7 @@ const containerStyle = {
 };
 
 const center = {
-    lat: -4.2634, // Brazzaville center approx
+    lat: -4.2634,
     lng: 15.2429
 };
 

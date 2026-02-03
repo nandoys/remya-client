@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/context/AuthContext";
 import { useRouter, usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import MegaMenu from "./MegaMenu";
+import { grandmaxInfos } from "@/lib/constants/commont";
 
 export default function Header() {
     const { totalItems } = useCart();
@@ -17,6 +18,9 @@ export default function Header() {
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
     const [mounted, setMounted] = useState(false);
+
+    const isCa = typeof window !== 'undefined' && window.location.hostname.endsWith('.ca');
+    const info = isCa ? grandmaxInfos.ca : grandmaxInfos.com;
 
     // Helper to get link class
     const getLinkClass = (path: string) => {
@@ -61,8 +65,8 @@ export default function Header() {
             <div className="border-b border-gray-100 hidden md:block">
                 <div className="max-w-[1400px] mx-auto px-4 py-2 flex items-center justify-between text-xs text-gray-500">
                     <div className="flex items-center gap-4">
-                        <span className="flex items-center gap-1"><MapPin size={14} /> Livraison à: Congo (Kinshasa)</span>
-                        <span>+242 06 000 00 00</span>
+                        <span className="flex items-center gap-1"><MapPin size={14} /> Livraison à: {info.town}</span>
+                        <span>{info.phone}</span>
                     </div>
                     <div className="flex items-center gap-4">
                         <Link href="https://pro.grandmaxinfinity.com" target="_blank">Vendre sur GrandMax</Link>

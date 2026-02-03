@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { Facebook, Twitter, Instagram, Linkedin, Mail, Phone, MapPin } from "lucide-react";
+import { grandmaxInfos } from "@/lib/constants/commont";
 
 export default function Footer() {
+
+    const isCa = typeof window !== 'undefined' && window.location.hostname.endsWith('.ca');
+    const info = isCa ? grandmaxInfos.ca : grandmaxInfos.com;
+
     return (
         <footer className="bg-grandmax-dark text-white pt-16 pb-8 mt-16">
             <div className="max-w-[1400px] mx-auto px-4 grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
@@ -63,15 +68,15 @@ export default function Footer() {
                     <ul className="space-y-4 text-gray-400 text-sm">
                         <li className="flex items-start gap-3">
                             <MapPin size={20} className="text-grandmax-blue mt-1" />
-                            <span>123 Avenue de la Paix,<br />Brazzaville, Congo</span>
+                            <span>{info.address},<br />{info.town}</span>
                         </li>
                         <li className="flex items-center gap-3">
                             <Phone size={20} className="text-grandmax-blue" />
-                            <span>+242 06 000 00 00</span>
+                            <span>{info.phone}</span>
                         </li>
                         <li className="flex items-center gap-3">
                             <Mail size={20} className="text-grandmax-blue" />
-                            <span>contact@grandmax.com</span>
+                            <span>{info.email}</span>
                         </li>
                     </ul>
                 </div>
