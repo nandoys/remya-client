@@ -18,9 +18,8 @@ export default function Header() {
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
     const [mounted, setMounted] = useState(false);
-
-    const isCa = typeof window !== 'undefined' && window.location.hostname.endsWith('.ca');
-    const info = isCa ? grandmaxInfos.ca : grandmaxInfos.com;
+    const [isCa, setIsCa] = useState(false);
+    const [info, setInfo] = useState(grandmaxInfos.com);
 
     // Helper to get link class
     const getLinkClass = (path: string) => {
@@ -34,8 +33,13 @@ export default function Header() {
         const checkMobile = () => setIsMobile(window.innerWidth < 1024);
         checkMobile();
         window.addEventListener('resize', checkMobile);
+        setIsCa(window.location.hostname.endsWith('.ca'));
         return () => window.removeEventListener('resize', checkMobile);
     }, []);
+
+    useEffect(() => {
+        setInfo(isCa ? grandmaxInfos.ca : grandmaxInfos.com);
+    }, [isCa]);
 
     if (!mounted) {
         return (

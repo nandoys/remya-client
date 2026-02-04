@@ -43,8 +43,6 @@ export default function ProductVariantSelector({
                 return Object.entries(v.attributes).every(([index, attr]) => selectedAttributes[attr.name] === attr.value);
             });
 
-            console.log('selectedAttributes', selectedAttributes)
-
             setCurrentVariation(variation || null);
         }
     }, [selectedAttributes, product]);
@@ -92,6 +90,10 @@ export default function ProductVariantSelector({
             quantity: quantity,
             lat: product.lat,
             lng: product.lng,
+            tax: currentVariation?.tax ? {
+                vatRate: currentVariation.tax.vatRate,
+                vatAmount: currentVariation.tax.vatAmount
+            } : undefined,
             variant: currentVariation ? {
                 id: currentVariation.id,
                 name: Object.values(selectedAttributes).join(' / ')

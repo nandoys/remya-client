@@ -22,6 +22,7 @@ export default function ProductCard({ product, className = "" }: ProductCardProp
             setIsSelectorOpen(true);
         } else {
             // Simple product add to cart
+            console.log('[DEBUG] ProductCard addToCart product:', product);
             addToCart({
                 id: product.id,
                 title: product.name,
@@ -32,7 +33,11 @@ export default function ProductCard({ product, className = "" }: ProductCardProp
                 vendorSlug: product.vendor?.slug,
                 lat: product.lat,
                 lng: product.lng,
-                quantity: 1
+                quantity: 1,
+                tax: product.tax ? {
+                    vatRate: product.tax.vatRate,
+                    vatAmount: product.tax.vatAmount
+                } : undefined
             });
         }
     };

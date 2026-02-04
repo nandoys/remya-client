@@ -12,7 +12,6 @@ import { Meta } from "@/types/common";
 
 
 export default function BestSellersPage() {
-    const { addToCart } = useCart();
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);

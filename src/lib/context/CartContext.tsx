@@ -14,6 +14,10 @@ export interface CartItem {
     vendorSlug?: string;
     lat?: number;
     lng?: number;
+    tax?: {
+        vatRate: number;
+        vatAmount: number;
+    };
     variant?: {
         id: string | number;
         name: string;
@@ -27,6 +31,7 @@ interface CartContextType {
     updateQuantity: (id: string | number, quantity: number) => void;
     clearCart: () => void;
     totalItems: number;
+    subTotal: number;
     totalPrice: number;
     itemsByVendor: Record<string, CartItem[]>;
 }
@@ -86,6 +91,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         // But to be 100% logic safe let's just do:
 
         const isExisting = items.some(i => i.id === newItem.id);
+
         if (isExisting) {
             toast.success("Quantité mise à jour dans le panier");
         } else {
@@ -109,7 +115,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
 
     const totalPrice = items.reduce((sum, item) => {
-        const price = item.salePrice || item.price;
+        const price = Number(item.salePrice) || Number(item.price) || 0;
+        const vatAmount = item.tax ? (Number(item.tax.vatAmount) || 0) : 0;
+        return sum + (price + vatAmount) * item.quantity;
+    }, 0);
+
+    const subTotal = items.reduce((sum, item) => {
+        const price = Number(item.salePrice) || Number(item.price) || 0;
         return sum + price * item.quantity;
     }, 0);
 
@@ -129,6 +141,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 updateQuantity,
                 clearCart,
                 totalItems,
+                subTotal,
                 totalPrice,
                 itemsByVendor,
             }}

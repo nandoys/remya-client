@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Trash2 } from "lucide-react";
 
 export default function CartPage() {
-    const { items, removeFromCart, updateQuantity, totalPrice, totalItems } = useCart();
+    const { items, removeFromCart, updateQuantity, subTotal, totalPrice, totalItems } = useCart();
 
     if (items.length === 0) {
         return (
@@ -39,7 +39,14 @@ export default function CartPage() {
                                         <h3 className="font-bold text-gray-800 line-clamp-2">{item.title}</h3>
                                         <p className="text-sm text-gray-500">Vendu par: <span className="text-grandmax-blue">{item.vendor}</span></p>
                                     </div>
-                                    <p className="font-bold text-lg">${(item.salePrice || item.price).toLocaleString()}</p>
+                                    <div className="text-right">
+                                        <p className="font-bold text-lg">${(item.salePrice || item.price).toLocaleString()}</p>
+                                        {item.tax && (
+                                            <p className="text-xs text-gray-500">
+                                                Dont TVA ({item.tax.vatRate}%): ${(item.tax.vatAmount * item.quantity).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            </p>
+                                        )}
+                                    </div>
                                 </div>
 
                                 <div className="flex items-center justify-between mt-4">
@@ -76,8 +83,8 @@ export default function CartPage() {
                 <div className="bg-white rounded-lg shadow-sm p-6 h-fit sticky top-24">
                     <h2 className="text-xl font-bold mb-4">Récapitulatif</h2>
                     <div className="flex justify-between items-center mb-2 text-gray-600">
-                        <span>Sous-total ({totalItems} articles):</span>
-                        <span>${totalPrice.toLocaleString()}</span>
+                        <span>Sous-total (HT) ({totalItems} articles):</span>
+                        <span>${subTotal.toLocaleString()}</span>
                     </div>
                     <div className="flex justify-between items-center mb-6 text-gray-600">
                         <span>Livraison:</span>
@@ -86,7 +93,7 @@ export default function CartPage() {
 
                     <div className="border-t pt-4 mb-6">
                         <div className="flex justify-between items-center text-xl font-bold">
-                            <span>Total:</span>
+                            <span>Total TTC:</span>
                             <span>${totalPrice.toLocaleString()}</span>
                         </div>
                     </div>

@@ -201,7 +201,7 @@ export async function getProductBySlug(slug: string): Promise<{ success: boolean
 
         const text = await response.text();
         const result = extractJson(text);
-        console.log(`[DEBUG] getProductBySlug result for ${slug}: success=${result.success}`);
+        console.log(`[DEBUG] getProductBySlug result for ${slug}: success=${result.success}`, result.data);
         return result;
     } catch (error) {
         console.error("Error fetching product by slug:", error);

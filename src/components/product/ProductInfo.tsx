@@ -73,6 +73,12 @@ export default function ProductInfo({ product }: ProductInfoProps) {
             quantity: quantity,
             lat: product.lat,
             lng: product.lng,
+            tax: product.tax ? {
+                vatRate: product.tax.vatRate,
+                vatAmount: currentVariation
+                    ? parseFloat(((price * product.tax.vatRate) / 100).toFixed(2))
+                    : product.tax.vatAmount
+            } : undefined,
             variant: currentVariation ? {
                 id: currentVariation.id,
                 name: Object.values(selectedAttributes).join(' / ')

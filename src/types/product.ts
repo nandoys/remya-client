@@ -29,6 +29,14 @@ export interface Variation {
     attributes: VariationAttribute[];
     price: number;
     salePrice?: number;
+    tax: {
+        vatRate: number;
+        vatAmount: number;
+        priceHT: number;
+        priceTTC: number;
+        regularPriceHT: number;
+        regularPriceTTC: number;
+    };
     stock: number;
     image?: string;
 }
@@ -46,6 +54,14 @@ export interface Product {
     description: string;
     price: number;
     salePrice?: number;
+    tax: {
+        vatRate: number;
+        vatAmount: number;
+        priceHT: number;
+        priceTTC: number;
+        regularPriceHT: number;
+        regularPriceTTC: number;
+    };
     rating: number;
     reviewCount: number;
     image: string;

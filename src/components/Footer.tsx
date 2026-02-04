@@ -1,11 +1,22 @@
+"use client";
+
 import Link from "next/link";
 import { Facebook, Twitter, Instagram, Linkedin, Mail, Phone, MapPin } from "lucide-react";
 import { grandmaxInfos } from "@/lib/constants/commont";
+import { useEffect, useState } from "react";
 
 export default function Footer() {
 
-    const isCa = typeof window !== 'undefined' && window.location.hostname.endsWith('.ca');
-    const info = isCa ? grandmaxInfos.ca : grandmaxInfos.com;
+    const [isCa, setIsCa] = useState(false);
+    const [info, setInfo] = useState(grandmaxInfos.com);
+
+    useEffect(() => {
+        setIsCa(window.location.hostname.endsWith('.ca'));
+    }, []);
+
+    useEffect(() => {
+        setInfo(isCa ? grandmaxInfos.ca : grandmaxInfos.com);
+    }, [isCa]);
 
     return (
         <footer className="bg-grandmax-dark text-white pt-16 pb-8 mt-16">
