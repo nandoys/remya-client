@@ -27,7 +27,7 @@ const libraries = ["places"];
 import { Suspense } from "react";
 
 function CheckoutContent() {
-    const { itemsByVendor, totalPrice, clearCart } = useCart();
+    const { itemsByVendor, totalPrice, subTotal, clearCart } = useCart();
     const { user, register, login, isAuthenticated, profileTypes } = useAuth(); // Auth Hook
     const { createOrder } = useOrder();
     const router = useRouter();
@@ -404,6 +404,7 @@ function CheckoutContent() {
         ? (profileTypes.find(p => p.key === formData.profileType)?.price || 0)
         : 0;
 
+    const totalVat = totalPrice - subTotal;
     const grandTotal = totalPrice + totalShipping + profilePrice;
 
     // Validation
@@ -1018,6 +1019,11 @@ function CheckoutContent() {
                                                     <p className="text-xs text-gray-500">
                                                         {item.quantity} x ${(item.salePrice || item.price).toLocaleString()}
                                                     </p>
+                                                    {(item.tax?.vatAmount || 0) > 0 && (
+                                                        <p className="text-[10px] text-gray-500">
+                                                            dont TVA: {((item.tax?.vatAmount || 0) * item.quantity).toLocaleString()}
+                                                        </p>
+                                                    )}
                                                     {(item.lat !== undefined && item.lng !== undefined) && (
                                                         <button
                                                             onClick={() => {
@@ -1054,8 +1060,12 @@ function CheckoutContent() {
                         </div>
 
                         <div className="flex justify-between items-center text-sm text-gray-600 mb-2">
-                            <span>Sous-total:</span>
-                            <span>${totalPrice.toLocaleString()}</span>
+                            <span>Sous-total (HT):</span>
+                            <span>${subTotal.toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between items-center text-sm text-gray-600 mb-2">
+                            <span>TVA:</span>
+                            <span>${totalVat.toLocaleString()}</span>
                         </div>
                         <div className="flex justify-between items-center text-sm text-gray-600 mb-2">
                             <span>Frais de Livraison:</span>
