@@ -460,7 +460,7 @@ export async function getOrder(orderId: string, token: string): Promise<{ succes
     }
 }
 
-export async function getActiveOrders(token: string, page: number = 1, perPage: number = 10): Promise<GetActiveOrdersResponse> {
+export async function getActiveOrders(token: string, page: number = 1, perPage: number = 5): Promise<GetActiveOrdersResponse> {
     try {
         const response = await fetchWithRetry(`${API_BASE_URL}/customers/orders/active?page=${page}&per_page=${perPage}`, {
             next: { revalidate: 3600 }, // Cache for 1 hour

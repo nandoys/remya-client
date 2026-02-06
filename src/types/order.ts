@@ -8,6 +8,15 @@ export type Orderstatus =
     | 'OUT_FOR_DELIVERY'
     | 'DELIVERED';
 
+export type TransactionStatus =
+    | 'INITIATED'
+    | 'INIT_FAILED'
+    | 'PENDING'
+    | 'SUCCESS'
+    | 'WAITING_FOR_CUSTOMER'
+    | 'FAILED'
+    | '';
+
 export interface VendorSubOrder {
     vendorName: string;
     items: any[]; // Simplification for now
@@ -30,6 +39,8 @@ export interface Order {
     createdAt?: Date;
 
     paymentMethod: string;
+
+    transactionStatus?: TransactionStatus;
 
     // Multi-vendor Sub-orders
     subOrders: VendorSubOrder[];

@@ -87,6 +87,7 @@ function CheckoutContent() {
     const [showErrors, setShowErrors] = useState(false);
     const [paymentMethod, setPaymentMethod] = useState<string>("");
     const [tld, setTld] = useState<string>("com");
+    const [isRedirecting, setIsRedirecting] = useState(false);
 
     const [productLocationModal, setProductLocationModal] = useState<{
         isOpen: boolean;
@@ -515,6 +516,7 @@ function CheckoutContent() {
                 try {
                     const initResult = await initCinetPayPayment(orderId);
                     if (initResult.success && typeof initResult.data === 'object' && initResult.data.payment_url) {
+                        setIsRedirecting(true);
                         clearCart(); // Clear only when we are sure to redirect
                         window.location.href = initResult.data.payment_url;
                         return; // Stop here, browser will redirect
@@ -523,18 +525,26 @@ function CheckoutContent() {
                     }
                 } catch (err: any) {
                     console.error("CinetPay Init Failed:", err);
-                    setAuthError(`Commande créée (#${orderId}), mais l'initialisation du paiement a échoué: ${err.message || "Erreur inconnue"}. Veuillez contacter le support.`);
+
+                    setIsRedirecting(true);
+                    clearCart();
                     setIsAuthenticating(false);
-                    // Do NOT clear cart here so user can retry
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                    // Redirect to order page
+                    setTimeout(() => {
+                        router.push(`/order/${orderId}`);
+                    }, 1000);
                     return;
                 }
             }
 
             // For other payment methods or default flow
+            setIsRedirecting(true);
             clearCart();
             setIsAuthenticating(false);
-            router.push(`/order/${orderId}`);
+            setTimeout(() => {
+                router.push(`/order/${orderId}`);
+            }, 1000); // Small delay to show the "Redirecting" state
         } catch (error) {
             console.error("Order creation failed:", error);
             setAuthError("Une erreur est survenue lors de la création de la commande. Veuillez vérifier votre connexion et réessayer.");
@@ -1157,12 +1167,21 @@ function CheckoutContent() {
                                 onClick={handleCheckout}
                                 className="w-full bg-grandmax-blue text-white py-4 rounded-md font-bold text-lg hover:bg-blue-600 transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center gap-2"
                             >
-                                {isAuthenticating ? (
-                                    <>
+                                {isRedirecting ? (
+                                    <div className="flex items-center gap-2 animate-pulse">
+                                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                        <span className="animate-in fade-in slide-in-from-right-2 duration-500">
+                                            Redirection vers le paiement...
+                                        </span>
+                                    </div>
+                                ) : isAuthenticating ? (
+                                    <div className="flex items-center gap-2">
                                         <Loader2 className="animate-spin" size={20} />
-                                        Traitement...
-                                    </>
-                                ) : "Payer Maintenant"}
+                                        <span>Traitement...</span>
+                                    </div>
+                                ) : (
+                                    "Payer Maintenant"
+                                )}
                             </button>
                         )}
                         {!isFormValid && isAuthenticated && (

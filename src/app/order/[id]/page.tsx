@@ -2,19 +2,21 @@
 
 import { useOrder } from "@/lib/context/OrderContext";
 import { GoogleMap, Marker, useJsApiLoader, Polyline } from "@react-google-maps/api";
-import { CheckCircle, Clock, MapPin, Package, Truck } from "lucide-react";
+import { CheckCircle, Clock, Package, Truck, AlertCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { calculateDistance } from "@/lib/utils";
-import { VendorSubOrder } from "@/types/order";
+import { Order, VendorSubOrder } from "@/types/order";
 
 import { useAuth } from "@/lib/context/AuthContext";
 import { useRouter } from "next/navigation";
+import { initCinetPayPayment } from "@/lib/api";
 
 const libraries = ["places"];
 
 import { use } from "react";
 import { getOrder } from "@/lib/api";
 import Loader from "@/components/ui/Loader";
+import toast from "react-hot-toast";
 
 export default function OrderStatusPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
@@ -22,8 +24,9 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
     const { isAuthenticated } = useAuth();
     const router = useRouter();
     const [timeLeft, setTimeLeft] = useState(0);
-    const [apiOrder, setApiOrder] = useState<any>(null);
+    const [apiOrder, setApiOrder] = useState<Order | null>(null);
     const [loading, setLoading] = useState(true);
+    const [isRetryingPayment, setIsRetryingPayment] = useState(false);
 
     const currentOrder = apiOrder || getOrderById(id);
 
@@ -120,8 +123,58 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
         if (globalStatus === 'OUT_FOR_DELIVERY') updateOrderStatus(currentOrder.id, 'DELIVERED');
     }
 
+    const handleRetryPayment = async () => {
+        setIsRetryingPayment(true);
+        try {
+            const initResult = await initCinetPayPayment(id);
+            if (initResult.success && typeof initResult.data === 'object' && initResult.data.payment_url) {
+                window.location.href = initResult.data.payment_url;
+            } else {
+                toast.error("Une erreur est survenue lors de la tentative de paiement.");
+            }
+        } catch (err: any) {
+            console.error("Retry Payment Failed:", err);
+            alert("Une erreur est survenue lors de la tentative de paiement.");
+        } finally {
+            setIsRetryingPayment(false);
+        }
+    };
+
     return (
-        <div className="max-w-[1000px] mx-auto px-4 py-8">
+        <div className="max-w-[1000px] mx-auto px-4 py-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            {/* Payment Error Banner */}
+            {(currentOrder?.transactionStatus === 'INIT_FAILED' || currentOrder?.transactionStatus === 'FAILED' || currentOrder?.transactionStatus === '') && (
+                <div className="mb-6 rounded-lg bg-red-50 p-4 border-2 border-red-200 animate-in zoom-in-95 duration-500 shadow-md">
+                    <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                            <AlertCircle className="h-6 w-6 text-red-500 animate-pulse" />
+                        </div>
+                        <div className="ml-3 flex-1">
+                            <h3 className="text-sm font-bold text-red-800">Échec de l'initialisation du paiement</h3>
+                            <p className="text-sm text-red-700 mt-1">L'initialisation du paiement a échoué. Veuillez réessayer ou contacter le support si le problème persiste.</p>
+                        </div>
+                    </div>
+                    <div className="mt-4 flex justify-end">
+                        <button
+                            disabled={isRetryingPayment}
+                            onClick={handleRetryPayment}
+                            className="bg-red-600 text-white px-6 py-2 rounded-md font-bold text-sm hover:bg-red-700 transition shadow-lg disabled:opacity-50 flex items-center gap-2"
+                        >
+                            {isRetryingPayment ? (
+                                <>
+                                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                    Tentative...
+                                </>
+                            ) : (
+                                <>
+                                    <Clock size={16} />
+                                    Réessayer le paiement
+                                </>
+                            )}
+                        </button>
+                    </div>
+                </div>
+            )}
             {/* Header */}
             <div className="bg-white p-6 rounded-lg shadow-sm mb-6 flex justify-between items-center">
                 <div>
