@@ -214,7 +214,7 @@ export default function AccountPage() {
                                                         {(sub.items || []).map((item, i) => (
                                                             <div key={i} className="flex justify-between text-xs text-gray-500">
                                                                 <span>{item.quantity}x {item.name || item.title || 'Produit'}</span>
-                                                                <span>${((Number(item.price) || 0) * (Number(item.quantity) || 0)).toFixed(2)}</span>
+                                                                <span>${(Number(item.subtotal) || 0).toFixed(2)}</span>
                                                             </div>
                                                         ))}
                                                     </div>
