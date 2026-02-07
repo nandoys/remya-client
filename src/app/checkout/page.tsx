@@ -89,6 +89,7 @@ function CheckoutContent() {
     const [tld, setTld] = useState<string>("com");
     const [isRedirecting, setIsRedirecting] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
+    const [showSlowMessage, setShowSlowMessage] = useState(false);
 
     const [productLocationModal, setProductLocationModal] = useState<{
         isOpen: boolean;
@@ -522,29 +523,37 @@ function CheckoutContent() {
 
             // 4. Handle Payment Initialization
             let redirectUrl: string | null = null;
+            const slowTimer = setTimeout(() => setShowSlowMessage(true), 6000);
 
-            if (paymentMethod === 'cinetpay') {
-                try {
-                    const initResult = await initCinetPayPayment(orderId);
-                    if (initResult.success && typeof initResult.data === 'object' && initResult.data.payment_url) {
-                        redirectUrl = initResult.data.payment_url;
-                    } else {
-                        throw new Error(typeof initResult.data === 'string' ? initResult.data : "Échec de l'initialisation du paiement.");
+            try {
+                if (paymentMethod === 'cinetpay') {
+                    try {
+                        const initResult = await initCinetPayPayment(orderId);
+                        if (initResult.success && typeof initResult.data === 'object' && initResult.data.payment_url) {
+                            redirectUrl = initResult.data.payment_url;
+                        } else {
+                            throw new Error(typeof initResult.data === 'string' ? initResult.data : "Échec de l'initialisation du paiement.");
+                        }
+                    } catch (err: any) {
+                        console.error("CinetPay Init Failed:", err);
+                        throw err; // Re-throw to be caught by outer block
                     }
-                } catch (err: any) {
-                    console.error("CinetPay Init Failed:", err);
-                }
-            } else if (paymentMethod === 'stripe') {
-                try {
-                    const initResult = await initStripePayment(orderId);
-                    if (initResult.success && typeof initResult.data === 'object' && initResult.data.payment_url) {
-                        redirectUrl = initResult.data.payment_url;
-                    } else {
-                        throw new Error(typeof initResult.data === 'string' ? initResult.data : "Échec de l'initialisation du paiement Stripe.");
+                } else if (paymentMethod === 'stripe') {
+                    try {
+                        const initResult = await initStripePayment(orderId);
+                        if (initResult.success && typeof initResult.data === 'object' && initResult.data.payment_url) {
+                            redirectUrl = initResult.data.payment_url;
+                        } else {
+                            throw new Error(typeof initResult.data === 'string' ? initResult.data : "Échec de l'initialisation du paiement Stripe.");
+                        }
+                    } catch (err: any) {
+                        console.error("Stripe Failed:", err);
+                        throw err;
                     }
-                } catch (err: any) {
-                    console.error("Stripe Init Failed:", err);
                 }
+            } finally {
+                clearTimeout(slowTimer);
+                setShowSlowMessage(false);
             }
 
             // 5. Finalize (AFTER fetch is done)
@@ -1198,6 +1207,14 @@ function CheckoutContent() {
                                     "Payer Maintenant"
                                 )}
                             </button>
+                        )}
+                        {showSlowMessage && (
+                            <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-md flex items-start gap-3 animate-in fade-in slide-in-from-top-1">
+                                <Loader2 className="h-5 w-5 text-blue-500 animate-spin shrink-0 mt-0.5" />
+                                <p className="text-sm text-blue-700">
+                                    Connexion lente détectée. Le paiement est toujours en cours d&apos;initialisation. Veuillez ne pas fermer cette page.
+                                </p>
+                            </div>
                         )}
                         {!isFormValid && isAuthenticated && (
                             <p className="text-xs text-center text-red-500 mt-2">
