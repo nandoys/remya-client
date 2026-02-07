@@ -17,6 +17,7 @@ export default function ProductPage() {
     const [product, setProduct] = useState<Product | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [isNotFound, setIsNotFound] = useState(false);
+    const [selectedVariation, setSelectedVariation] = useState<any>(null);
 
     useEffect(() => {
         async function fetchProduct() {
@@ -70,10 +71,11 @@ export default function ProductPage() {
                 <main className="max-w-[1400px] mx-auto px-4 py-8">
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
                         <ProductGallery
-                            images={[product.image, ...(product.images || [])].filter(Boolean)}
+                            key={selectedVariation?.image || 'base'}
+                            images={[selectedVariation?.image || product.image, ...(product.images || [])].filter(Boolean)}
                             title={product.name}
                         />
-                        <ProductInfo product={product} />
+                        <ProductInfo product={product} onVariationChange={setSelectedVariation} />
                     </div>
 
                     <div className="mt-12">

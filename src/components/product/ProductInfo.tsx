@@ -3,40 +3,42 @@
 import { Star, ShoppingCart, Heart, Share2, ShieldCheck, Truck } from "lucide-react";
 import { Product } from "@/types/product";
 import { useCart } from "@/lib/context/CartContext";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import Image from "next/image";
 
 interface ProductInfoProps {
     product: Product;
+    onVariationChange?: (variation: any) => void;
 }
 
-export default function ProductInfo({ product }: ProductInfoProps) {
+export default function ProductInfo({ product, onVariationChange }: ProductInfoProps) {
     const { addToCart } = useCart();
     const [quantity, setQuantity] = useState(1);
     const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
     const [currentVariation, setCurrentVariation] = useState<any>(null);
+    const [activeIndex, setActiveIndex] = useState(0);
+    const sliderRef = useRef<HTMLDivElement>(null);
 
-    // Initialize default attributes if provided or auto-select first options
+    // Initialize default variation
     useEffect(() => {
-        if (product.type === 'variable' && product.attributes && Object.keys(selectedAttributes).length === 0) {
+        if (product.type === 'variable' && product.variations && product.variations.length > 0 && !currentVariation) {
+            const firstVar = product.variations[0];
+            setCurrentVariation(firstVar);
+
             const defaults: Record<string, string> = {};
-            product.attributes.forEach(attr => {
-                if (attr.options.length > 0) {
-                    defaults[attr.name] = attr.options[0];
-                }
+            firstVar.attributes.forEach((attr: any) => {
+                defaults[attr.name] = attr.value;
             });
             setSelectedAttributes(defaults);
         }
-    }, [product]);
+    }, [product]); // Fixed length 1
 
-    // Update current variation when attributes change
+    // Notify parent of variation changes
     useEffect(() => {
-        if (product.type === 'variable' && product.variations) {
-            const variation = product.variations.find(v => {
-                return Object.entries(v.attributes).every(([index, attr]) => selectedAttributes[attr.name] === attr.value);
-            });
-            setCurrentVariation(variation || null);
+        if (onVariationChange) {
+            onVariationChange(currentVariation);
         }
-    }, [selectedAttributes, product]);
+    }, [currentVariation, onVariationChange]); // Fixed length 2
 
     const handleAttributeSelect = (attributeName: string, value: string) => {
         setSelectedAttributes(prev => ({
@@ -142,6 +144,105 @@ export default function ProductInfo({ product }: ProductInfoProps) {
                 </div>
             </div>
 
+            {/* Variation Images Slider */}
+            {product.type === 'variable' && product.variations && product.variations.length > 0 && (
+                <div className="flex flex-col gap-4">
+                    <h3 className="font-semibold text-gray-900">
+                        {selectedAttributes['Couleur'] || selectedAttributes['Color'] || 'Choisir une option'}
+                    </h3>
+
+                    <div className="relative group/slider">
+                        <div
+                            ref={sliderRef}
+                            className="flex flex-nowrap gap-3 overflow-x-auto pb-4 scrollbar-hide snap-x snap-mandatory scroll-smooth"
+                            onScroll={(e) => {
+                                const target = e.currentTarget;
+                                const maxScroll = target.scrollWidth - target.clientWidth;
+                                if (maxScroll <= 0) return;
+
+                                const totalDots = Math.ceil((product.variations?.length || 0) / 4);
+                                if (totalDots <= 1) return;
+
+                                const progress = target.scrollLeft / maxScroll;
+                                const index = Math.round(progress * (totalDots - 1));
+
+                                if (index !== activeIndex) {
+                                    setActiveIndex(index);
+                                }
+                            }}
+                        >
+                            {product.variations?.map((v, idx) => {
+                                const isSelected = currentVariation?.id === v.id;
+                                const vImage = v.image || product.image || "/placeholder-product.png";
+                                const vLabel = v.attributes.map((a: any) => a.value).join(' / ');
+
+                                return (
+                                    <div
+                                        key={v.id}
+                                        className="flex-shrink-0 flex flex-col items-center gap-1 snap-start"
+                                    >
+                                        <button
+                                            onClick={() => {
+                                                setCurrentVariation(v);
+                                                const newAttrs: Record<string, string> = {};
+                                                v.attributes.forEach((attr: any) => {
+                                                    newAttrs[attr.name] = attr.value;
+                                                });
+                                                setSelectedAttributes(newAttrs);
+                                            }}
+                                            className={`relative w-16 h-20 rounded-lg border-2 overflow-hidden transition-all
+                                                ${isSelected
+                                                    ? 'border-grandmax-blue ring-2 ring-grandmax-blue/20'
+                                                    : 'border-transparent hover:border-gray-200'
+                                                }`}
+                                            title={vLabel}
+                                        >
+                                            <Image
+                                                src={vImage}
+                                                alt={vLabel}
+                                                fill
+                                                className="object-cover"
+                                            />
+                                        </button>
+                                        <span className="text-[10px] text-gray-500 font-medium max-w-[64px] truncate text-center">
+                                            {vLabel}
+                                        </span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        {/* Dot Indicators - 4 items per dot */}
+                        {product.variations.length > 4 && (
+                            <div className="flex justify-center gap-2 mt-2">
+                                {Array.from({ length: Math.ceil(product.variations.length / 4) }).map((_, idx, arr) => (
+                                    <button
+                                        key={idx}
+                                        onClick={() => {
+                                            if (sliderRef.current) {
+                                                const target = sliderRef.current;
+                                                const maxScroll = target.scrollWidth - target.clientWidth;
+                                                const targetScroll = (idx / (arr.length - 1)) * maxScroll;
+
+                                                target.scrollTo({
+                                                    left: targetScroll,
+                                                    behavior: 'smooth'
+                                                });
+                                            }
+                                        }}
+                                        className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${activeIndex === idx
+                                            ? 'bg-grandmax-blue w-4'
+                                            : 'bg-gray-300 hover:bg-gray-400'
+                                            }`}
+                                        aria-label={`Go to page ${idx + 1}`}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
             {/* Price */}
             <div className="border-t border-b py-4">
                 <div className="flex items-baseline gap-3">
@@ -165,31 +266,6 @@ export default function ProductInfo({ product }: ProductInfoProps) {
                 </div>
             )}
 
-            {/* Attributes Selector */}
-            {product.type === 'variable' && product.attributes && (
-                <div className="flex flex-col gap-4">
-                    {product.attributes.map((attr) => (
-                        <div key={attr.name}>
-                            <h3 className="font-medium text-gray-900 mb-2">{attr.name}</h3>
-                            <div className="flex flex-wrap gap-2">
-                                {attr.options.map((option) => (
-                                    <button
-                                        key={option}
-                                        onClick={() => handleAttributeSelect(attr.name, option)}
-                                        className={`px-4 py-2 border rounded-md text-sm font-medium transition-colors
-                                            ${selectedAttributes[attr.name] === option
-                                                ? 'bg-grandmax-blue text-white border-grandmax-blue'
-                                                : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                                            }`}
-                                    >
-                                        {option}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            )}
 
             {/* Description Short */}
             <p className="text-gray-600 leading-relaxed">
@@ -254,7 +330,7 @@ export default function ProductInfo({ product }: ProductInfoProps) {
             </div>
 
             {/* Attributes Preview */}
-            {product.attributes && product.attributes.length > 0 && (
+            {product.variations && product.variations.length > 0 && product.attributes && product.attributes.length > 0 && (
                 <div className="mt-4">
                     <h3 className="font-bold text-sm mb-3 uppercase tracking-wide text-gray-500">Caractéristiques</h3>
                     <div className="grid grid-cols-2 gap-y-2 text-sm">
