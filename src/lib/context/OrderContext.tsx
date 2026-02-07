@@ -32,14 +32,25 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
             getActiveOrders(token, page, perPage).then(response => {
                 if (response.success && Array.isArray(response.data.orders)) {
                     // Deserialize dates properly and ensure arrays exist
-                    const hydrated = response.data.orders.map((o: any) => ({
-                        ...o,
-                        createdAt: o.createdAt ? new Date(o.createdAt) : undefined,
-                        subOrders: Array.isArray(o.subOrders) ? o.subOrders.map((so: any) => ({
-                            ...so,
-                            items: Array.isArray(so.items) ? so.items : []
-                        })) : []
-                    }));
+                    const hydrated = response.data.orders.map((o: any) => {
+                        const rawSubOrders = o.subOrders || {};
+                        const subOrdersArray = Array.isArray(rawSubOrders)
+                            ? rawSubOrders
+                            : Object.entries(rawSubOrders).map(([key, val]: [string, any]) => ({
+                                vendorSlug: key,
+                                vendorName: val.vendorName || key,
+                                ...val
+                            }));
+
+                        return {
+                            ...o,
+                            createdAt: o.createdAt ? new Date(o.createdAt) : undefined,
+                            subOrders: subOrdersArray.map((so: any) => ({
+                                ...so,
+                                items: Array.isArray(so.items) ? so.items : (Array.isArray(so.line_items) ? so.line_items : (Array.isArray(so.products) ? so.products : []))
+                            }))
+                        };
+                    });
                     setOrders(hydrated);
                     if (response.data.meta) {
                         setPaginationMeta(response.data.meta);

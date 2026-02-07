@@ -10,6 +10,7 @@ import { Order, VendorSubOrder } from "@/types/order";
 import { useAuth } from "@/lib/context/AuthContext";
 import { useRouter } from "next/navigation";
 import { initCinetPayPayment } from "@/lib/api";
+import Image from "next/image";
 
 const libraries = ["places"];
 
@@ -37,7 +38,23 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
                 try {
                     const result = await getOrder(id, token);
                     if (result.success) {
-                        setApiOrder(result.data);
+                        const o = result.data;
+                        const rawSubOrders = o.subOrders || {};
+                        const subOrdersArray = Array.isArray(rawSubOrders)
+                            ? rawSubOrders
+                            : Object.entries(rawSubOrders).map(([key, val]: [string, any]) => ({
+                                vendorSlug: key,
+                                vendorName: val.vendorName || key,
+                                ...val
+                            }));
+
+                        setApiOrder({
+                            ...o,
+                            subOrders: subOrdersArray.map((so: any) => ({
+                                ...so,
+                                items: Array.isArray(so.items) ? so.items : (Array.isArray(so.line_items) ? so.line_items : (Array.isArray(so.products) ? so.products : []))
+                            }))
+                        });
                     }
                 } catch (e) {
                     console.error("Failed to fetch order", e);
@@ -144,31 +161,31 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
         <div className="max-w-[1000px] mx-auto px-4 py-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
             {/* Payment Error Banner */}
             {(currentOrder?.transactionStatus === 'INIT_FAILED' || currentOrder?.transactionStatus === 'FAILED' || currentOrder?.transactionStatus === '') && (
-                <div className="mb-6 rounded-lg bg-red-50 p-4 border-2 border-red-200 animate-in zoom-in-95 duration-500 shadow-md">
-                    <div className="flex items-center">
-                        <div className="flex-shrink-0">
-                            <AlertCircle className="h-6 w-6 text-red-500 animate-pulse" />
+                <div className="mb-6 rounded-lg bg-red-50 p-3 md:p-4 border-2 border-red-200 animate-in zoom-in-95 duration-500 shadow-md">
+                    <div className="flex items-start">
+                        <div className="flex-shrink-0 mt-1">
+                            <AlertCircle className="h-5 w-5 md:h-6 md:w-6 text-red-500 animate-pulse" />
                         </div>
                         <div className="ml-3 flex-1">
-                            <h3 className="text-sm font-bold text-red-800">Échec de l'initialisation du paiement</h3>
-                            <p className="text-sm text-red-700 mt-1">L'initialisation du paiement a échoué. Veuillez réessayer ou contacter le support si le problème persiste.</p>
+                            <h3 className="text-sm font-bold text-red-800">Échec du paiement</h3>
+                            <p className="text-[11px] md:text-sm text-red-700 mt-1 line-clamp-3 md:line-clamp-none">L'initialisation du paiement a échoué. Veuillez réessayer ou contacter le support.</p>
                         </div>
                     </div>
-                    <div className="mt-4 flex justify-end">
+                    <div className="mt-3 md:mt-4 flex justify-end">
                         <button
                             disabled={isRetryingPayment}
                             onClick={handleRetryPayment}
-                            className="bg-red-600 text-white px-6 py-2 rounded-md font-bold text-sm hover:bg-red-700 transition shadow-lg disabled:opacity-50 flex items-center gap-2"
+                            className="w-full sm:w-auto bg-red-600 text-white px-4 md:px-6 py-2 rounded-md font-bold text-xs md:text-sm hover:bg-red-700 transition shadow-lg disabled:opacity-50 flex justify-center items-center gap-2"
                         >
                             {isRetryingPayment ? (
                                 <>
-                                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                    Tentative...
+                                    <div className="w-3 h-3 md:w-4 md:h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                    <span>Tentative...</span>
                                 </>
                             ) : (
                                 <>
                                     <Clock size={16} />
-                                    Réessayer le paiement
+                                    <span>Réessayer le paiement</span>
                                 </>
                             )}
                         </button>
@@ -176,14 +193,25 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
                 </div>
             )}
             {/* Header */}
-            <div className="bg-white p-6 rounded-lg shadow-sm mb-6 flex justify-between items-center">
-                <div>
-                    <h1 className="text-2xl font-bold">Commande #{id}</h1>
-                    <p className="text-gray-500 text-sm">{new Date().toLocaleDateString()}</p>
+            <div className="bg-white p-4 md:p-6 rounded-lg shadow-sm mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div className="flex flex-wrap items-center gap-3 md:gap-4 w-full sm:w-auto">
+                    <div>
+                        <h1 className="text-xl md:text-2xl font-bold">Commande #{id}</h1>
+                        <p className="text-gray-500 text-xs md:text-sm">
+                            {currentOrder.createdAt
+                                ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(currentOrder.createdAt))
+                                : new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+                            }
+                        </p>
+                    </div>
+                    <div className="px-3 py-1.5 md:px-4 md:py-2 bg-grandmax-blue rounded-xl text-white shadow-lg shadow-blue-200">
+                        <p className="text-[8px] md:text-[10px] uppercase font-bold opacity-80 leading-none mb-1">Total</p>
+                        <p className="text-lg md:text-2xl font-black leading-none">${(currentOrder.totalPrice || 0).toLocaleString()}</p>
+                    </div>
                 </div>
-                <div className="text-right">
-                    <p className="text-sm text-gray-500 mb-1">Code de Sécurité (Livreur)</p>
-                    <div className="text-3xl font-mono font-bold tracking-widest text-grandmax-blue bg-blue-50 px-4 py-1 rounded-md border border-blue-100">
+                <div className="w-full sm:w-auto sm:text-right flex flex-row sm:flex-col justify-between items-center sm:items-end p-3 sm:p-0 bg-blue-50 sm:bg-transparent rounded-lg sm:rounded-none">
+                    <p className="text-xs text-gray-500 font-bold uppercase sm:mb-1">Code Sécurité</p>
+                    <div className="text-xl md:text-3xl font-mono font-bold tracking-widest text-grandmax-blue bg-white sm:bg-blue-50 px-3 py-1 rounded-md border border-blue-100 sm:border-transparent">
                         {trackingCode}
                     </div>
                 </div>
@@ -241,6 +269,38 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
                                             {getStatusIcon(sub.status || 'PENDING')}
                                             {(sub.status || 'PENDING').replace(/_/g, " ")}
                                         </span>
+                                    </div>
+
+                                    {/* Sub-order Items */}
+                                    <div className="mt-3 mb-4 space-y-3">
+                                        {sub.items?.map((item, itemIdx) => (
+                                            <div key={itemIdx} className="flex items-center gap-3">
+                                                <div className="relative w-12 h-12 bg-gray-50 rounded-md overflow-hidden border">
+                                                    <Image
+                                                        src={item.image || "https://placehold.co/100x100?text=Product"}
+                                                        alt={item.name || item.title || "Produit"}
+                                                        fill
+                                                        className="object-cover"
+                                                    />
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-sm font-medium text-gray-900 truncate">
+                                                        {item.name || item.title || 'Produit'}
+                                                    </p>
+                                                    <div className="flex flex-wrap justify-between items-center bg-gray-50 px-2 py-1 md:py-0.5 rounded text-[10px] md:text-[11px] text-gray-500 mt-1 gap-y-1">
+                                                        <span>Quantité: {item.quantity}</span>
+                                                        <div className="flex flex-wrap items-center gap-2 md:gap-3">
+                                                            {item.subtotalTax > 0 && (
+                                                                <span className="bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded-sm font-medium">
+                                                                    TVA: ${item.subtotalTax.toLocaleString()}
+                                                                </span>
+                                                            )}
+                                                            <span className="font-bold text-grandmax-blue">${(item.subtotal || 0).toLocaleString()}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
                                     </div>
 
                                     {/* Prep Timer */}

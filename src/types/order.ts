@@ -17,9 +17,23 @@ export type TransactionStatus =
     | 'FAILED'
     | '';
 
+export interface SubOrderItem {
+    id: string | number;
+    name?: string;
+    title?: string;
+    quantity: number;
+    subtotal: number;
+    subtotalTax: number;
+    image?: string;
+    variant?: {
+        id: string | number;
+        name: string;
+    };
+}
+
 export interface VendorSubOrder {
     vendorName: string;
-    items: any[]; // Simplification for now
+    items: SubOrderItem[];
     status?: Orderstatus;
     prepTimeRemaining?: number; // Minutes
     delayRequested?: boolean;
@@ -41,6 +55,7 @@ export interface Order {
     paymentMethod: string;
 
     transactionStatus?: TransactionStatus;
+    transactionId?: string;
 
     // Multi-vendor Sub-orders
     subOrders: VendorSubOrder[];
