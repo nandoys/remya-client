@@ -4,7 +4,7 @@ import { useCart } from "@/lib/context/CartContext";
 import { useOrder } from "@/lib/context/OrderContext";
 import { useAuth, ProfileType } from "@/lib/context/AuthContext";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getDeliveryQuote, DeliveryQuoteResponse, initCinetPayPayment } from "@/lib/api";
+import { getDeliveryQuote, DeliveryQuoteResponse, initCinetPayPayment, initStripePayment } from "@/lib/api";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { MapPin, AlertCircle, Home, ArrowRight, X, Loader2 } from "lucide-react";
 import PhoneInput from "@/components/ui/PhoneInput";
@@ -511,7 +511,7 @@ function CheckoutContent() {
                 }
             }, token);
 
-            // 4. Handle CinetPay Initialization
+            // 4. Handle Payment Initialization
             if (paymentMethod === 'cinetpay') {
                 try {
                     const initResult = await initCinetPayPayment(orderId);
@@ -531,6 +531,27 @@ function CheckoutContent() {
                     setIsAuthenticating(false);
 
                     // Redirect to order page
+                    setTimeout(() => {
+                        router.push(`/order/${orderId}`);
+                    }, 1000);
+                    return;
+                }
+            } else if (paymentMethod === 'stripe') {
+                try {
+                    const initResult = await initStripePayment(orderId);
+                    if (initResult.success && typeof initResult.data === 'object' && initResult.data.payment_url) {
+                        setIsRedirecting(true);
+                        clearCart();
+                        window.location.href = initResult.data.payment_url;
+                        return;
+                    } else {
+                        throw new Error(typeof initResult.data === 'string' ? initResult.data : "Échec de l'initialisation du paiement Stripe.");
+                    }
+                } catch (err: any) {
+                    console.error("Stripe Init Failed:", err);
+                    setIsRedirecting(true);
+                    clearCart();
+                    setIsAuthenticating(false);
                     setTimeout(() => {
                         router.push(`/order/${orderId}`);
                     }, 1000);

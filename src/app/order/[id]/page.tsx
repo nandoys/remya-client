@@ -9,7 +9,7 @@ import { Order, VendorSubOrder } from "@/types/order";
 
 import { useAuth } from "@/lib/context/AuthContext";
 import { useRouter } from "next/navigation";
-import { initCinetPayPayment } from "@/lib/api";
+import { initCinetPayPayment, initStripePayment } from "@/lib/api";
 import Image from "next/image";
 
 const libraries = ["places"];
@@ -143,7 +143,10 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
     const handleRetryPayment = async () => {
         setIsRetryingPayment(true);
         try {
-            const initResult = await initCinetPayPayment(id);
+            const method = currentOrder?.paymentMethod || 'cinetpay';
+            const initFn = method === 'stripe' ? initStripePayment : initCinetPayPayment;
+
+            const initResult = await initFn(id);
             if (initResult.success && typeof initResult.data === 'object' && initResult.data.payment_url) {
                 window.location.href = initResult.data.payment_url;
             } else {
@@ -151,7 +154,7 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
             }
         } catch (err: any) {
             console.error("Retry Payment Failed:", err);
-            alert("Une erreur est survenue lors de la tentative de paiement.");
+            toast.error("Une erreur est survenue lors de la tentative de paiement.");
         } finally {
             setIsRetryingPayment(false);
         }

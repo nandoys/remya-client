@@ -536,6 +536,7 @@ export async function searchProducts(term: string, page: number = 1, perPage: nu
 
 export async function initCinetPayPayment(orderId: string | number): Promise<{ success: boolean; data: { order_id: number; transaction_id: string; payment_url: string } | string }> {
     try {
+
         const response = await fetchWithRetry("https://api.grandmaxinfinity.com/wp-json/gmi/v1/payments/cinetpay/init", {
             method: 'POST',
             headers: {
@@ -549,6 +550,28 @@ export async function initCinetPayPayment(orderId: string | number): Promise<{ s
         return result;
     } catch (error) {
         console.error("Error initializing CinetPay payment:", error);
+        return {
+            success: false,
+            data: "Une erreur s'est produite lors de l'initialisation du paiement."
+        };
+    }
+}
+
+export async function initStripePayment(orderId: string | number): Promise<{ success: boolean; data: { order_id: number; transaction_id: string; payment_url: string } | string }> {
+    try {
+        const response = await fetchWithRetry("https://api.grandmaxinfinity.com/wp-json/gmi/v1/payments/stripe/init", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ order_id: orderId }),
+        });
+
+        const text = await response.text();
+        const result = extractJson(text);
+        return result;
+    } catch (error) {
+        console.error("Error initializing Stripe payment:", error);
         return {
             success: false,
             data: "Une erreur s'est produite lors de l'initialisation du paiement."
