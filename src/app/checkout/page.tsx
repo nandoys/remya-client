@@ -88,6 +88,7 @@ function CheckoutContent() {
     const [paymentMethod, setPaymentMethod] = useState<string>("");
     const [tld, setTld] = useState<string>("com");
     const [isRedirecting, setIsRedirecting] = useState(false);
+    const [isProcessing, setIsProcessing] = useState(false);
 
     const [productLocationModal, setProductLocationModal] = useState<{
         isOpen: boolean;
@@ -426,10 +427,14 @@ function CheckoutContent() {
     if (loadError) return <div className="p-8 text-center text-red-500">Error loading Google Maps.</div>;
 
     const handleCheckout = async () => {
+        if (isProcessing) return;
+
         if (!isFormValid) {
             setShowErrors(true);
             return;
         }
+
+        setIsProcessing(true);
 
         // 1. Authenticate if Guest
         if (!isAuthenticated) {
@@ -441,6 +446,7 @@ function CheckoutContent() {
                 if (!result.success) {
                     setAuthError(result.error || "Erreur lors de l'inscription.");
                     setIsAuthenticating(false);
+                    setIsProcessing(false);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                     return;
                 }
@@ -449,6 +455,7 @@ function CheckoutContent() {
                 if (!success) {
                     setAuthError("Email ou mot de passe incorrect.");
                     setIsAuthenticating(false);
+                    setIsProcessing(false);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                     return;
                 }
@@ -456,12 +463,14 @@ function CheckoutContent() {
 
             // Stop here if we just authenticated.
             setIsAuthenticating(false);
+            setIsProcessing(false);
             return;
         }
 
         // 2. Pre-check for Address (Double check)
         if (!userLocation && isAuthenticated) {
             alert("Veuillez définir le lieu de livraison.");
+            setIsProcessing(false);
             return;
         }
 
@@ -512,64 +521,49 @@ function CheckoutContent() {
             }, token);
 
             // 4. Handle Payment Initialization
+            let redirectUrl: string | null = null;
+
             if (paymentMethod === 'cinetpay') {
                 try {
                     const initResult = await initCinetPayPayment(orderId);
                     if (initResult.success && typeof initResult.data === 'object' && initResult.data.payment_url) {
-                        setIsRedirecting(true);
-                        clearCart(); // Clear only when we are sure to redirect
-                        window.location.href = initResult.data.payment_url;
-                        return; // Stop here, browser will redirect
+                        redirectUrl = initResult.data.payment_url;
                     } else {
                         throw new Error(typeof initResult.data === 'string' ? initResult.data : "Échec de l'initialisation du paiement.");
                     }
                 } catch (err: any) {
                     console.error("CinetPay Init Failed:", err);
-
-                    setIsRedirecting(true);
-                    clearCart();
-                    setIsAuthenticating(false);
-
-                    // Redirect to order page
-                    setTimeout(() => {
-                        router.push(`/order/${orderId}`);
-                    }, 1000);
-                    return;
                 }
             } else if (paymentMethod === 'stripe') {
                 try {
                     const initResult = await initStripePayment(orderId);
                     if (initResult.success && typeof initResult.data === 'object' && initResult.data.payment_url) {
-                        setIsRedirecting(true);
-                        clearCart();
-                        window.location.href = initResult.data.payment_url;
-                        return;
+                        redirectUrl = initResult.data.payment_url;
                     } else {
                         throw new Error(typeof initResult.data === 'string' ? initResult.data : "Échec de l'initialisation du paiement Stripe.");
                     }
                 } catch (err: any) {
                     console.error("Stripe Init Failed:", err);
-                    setIsRedirecting(true);
-                    clearCart();
-                    setIsAuthenticating(false);
-                    setTimeout(() => {
-                        router.push(`/order/${orderId}`);
-                    }, 1000);
-                    return;
                 }
             }
 
-            // For other payment methods or default flow
+            // 5. Finalize (AFTER fetch is done)
             setIsRedirecting(true);
             clearCart();
             setIsAuthenticating(false);
-            setTimeout(() => {
+            setIsProcessing(false);
+
+            if (redirectUrl) {
+                window.location.href = redirectUrl;
+            } else {
                 router.push(`/order/${orderId}`);
-            }, 1000); // Small delay to show the "Redirecting" state
+            }
+
         } catch (error) {
             console.error("Order creation failed:", error);
             setAuthError("Une erreur est survenue lors de la création de la commande. Veuillez vérifier votre connexion et réessayer.");
             setIsAuthenticating(false);
+            setIsProcessing(false);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     };

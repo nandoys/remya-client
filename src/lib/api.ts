@@ -543,7 +543,7 @@ export async function initCinetPayPayment(orderId: string | number): Promise<{ s
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({ order_id: orderId }),
-        }, 3, 60000);
+        }, 1, 60000);
 
         const text = await response.text();
         const result = extractJson(text);
@@ -565,7 +565,7 @@ export async function initStripePayment(orderId: string | number): Promise<{ suc
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({ order_id: orderId }),
-        });
+        }, 1, 60000);
 
         const text = await response.text();
         const result = extractJson(text);
