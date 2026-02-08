@@ -11,6 +11,7 @@ import PhoneInput from "@/components/ui/PhoneInput";
 import PasswordInput from "@/components/ui/PasswordInput";
 import CustomSelect from "@/components/ui/CustomSelect";
 import { GoogleMap, useJsApiLoader, Marker } from "@react-google-maps/api";
+import { setCookie } from "@/lib/utils";
 
 const containerStyle = {
     width: '100%',
@@ -484,9 +485,10 @@ function CheckoutContent() {
             status: 'PENDING' as any,
         }));
 
+        let orderId: string | null = null;
         try {
             const token = localStorage.getItem("grandmax_token") || undefined;
-            const orderId = await createOrder({
+            orderId = await createOrder({
                 totalPrice: grandTotal,
                 subOrders,
                 paymentMethod,
@@ -536,7 +538,7 @@ function CheckoutContent() {
                         }
                     } catch (err: any) {
                         console.error("CinetPay Init Failed:", err);
-                        throw err; // Re-throw to be caught by outer block
+                        throw err;
                     }
                 } else if (paymentMethod === 'stripe') {
                     try {
@@ -568,12 +570,22 @@ function CheckoutContent() {
                 router.push(`/order/${orderId}`);
             }
 
-        } catch (error) {
-            console.error("Order creation failed:", error);
-            setAuthError("Une erreur est survenue lors de la création de la commande. Veuillez vérifier votre connexion et réessayer.");
-            setIsAuthenticating(false);
-            setIsProcessing(false);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (error: any) {
+            console.error("Checkout process failed:", error);
+
+            if (orderId) {
+                // If order was created, redirect to order page with flash error
+                setCookie('payment_error', error.message || "Une erreur est survenue lors du paiement.", 1);
+                clearCart();
+                setIsAuthenticating(false);
+                setIsProcessing(false);
+                router.push(`/order/${orderId}`);
+            } else {
+                setAuthError(error.message || "Une erreur est survenue lors de la création de la commande. Veuillez vérifier votre connexion et réessayer.");
+                setIsAuthenticating(false);
+                setIsProcessing(false);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
         }
     };
 

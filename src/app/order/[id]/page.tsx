@@ -6,6 +6,7 @@ import { CheckCircle, Clock, Package, Truck, AlertCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { calculateDistance } from "@/lib/utils";
 import { Order, VendorSubOrder } from "@/types/order";
+import { getCookie, deleteCookie } from "@/lib/utils";
 
 import { useAuth } from "@/lib/context/AuthContext";
 import { useRouter } from "next/navigation";
@@ -28,6 +29,7 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
     const [apiOrder, setApiOrder] = useState<Order | null>(null);
     const [loading, setLoading] = useState(true);
     const [isRetryingPayment, setIsRetryingPayment] = useState(false);
+    const [flashError, setFlashError] = useState<string | null>(null);
 
     const currentOrder = apiOrder || getOrderById(id);
 
@@ -64,6 +66,13 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
         };
 
         fetchOrder();
+
+        // Check for flash error cookie
+        const error = getCookie('payment_error');
+        if (error) {
+            setFlashError(decodeURIComponent(error));
+            deleteCookie('payment_error');
+        }
     }, [id]);
 
     // Redirect if not authenticated (Basic Protection)
@@ -171,7 +180,9 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
                         </div>
                         <div className="ml-3 flex-1">
                             <h3 className="text-sm font-bold text-red-800">Échec du paiement</h3>
-                            <p className="text-[11px] md:text-sm text-red-700 mt-1 line-clamp-3 md:line-clamp-none">L'initialisation du paiement a échoué. Veuillez réessayer ou contacter le support.</p>
+                            <p className="text-[11px] md:text-sm text-red-700 mt-1 line-clamp-3 md:line-clamp-none">
+                                {flashError || "L'initialisation du paiement a échoué. Veuillez réessayer ou contacter le support."}
+                            </p>
                         </div>
                     </div>
                     <div className="mt-3 md:mt-4 flex justify-end">

@@ -18,6 +18,29 @@ export function calculateDistance(lat1: number, lon1: number, lat2: number, lon2
     return d;
 }
 
+
+export function setCookie(name: string, value: string, minutes: number) {
+    const date = new Date();
+    date.setTime(date.getTime() + (minutes * 60 * 1000));
+    const expires = "; expires=" + date.toUTCString();
+    document.cookie = name + "=" + (value || "") + expires + "; path=/; SameSite=Lax";
+}
+
+export function getCookie(name: string) {
+    const nameEQ = name + "=";
+    const ca = document.cookie.split(';');
+    for (let i = 0; i < ca.length; i++) {
+        let c = ca[i];
+        while (c.charAt(0) === ' ') c = c.substring(1, c.length);
+        if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length, c.length);
+    }
+    return null;
+}
+
+export function deleteCookie(name: string) {
+    document.cookie = name + '=; Max-Age=-99999999; path=/; SameSite=Lax';
+}
+
 function deg2rad(deg: number): number {
     return deg * (Math.PI / 180);
 }
