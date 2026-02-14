@@ -65,7 +65,8 @@ export default function Footer() {
                     <ul className="space-y-3 text-gray-400 text-sm">
                         <li><Link href="/account" className="hover:text-grandmax-blue transition">Mon Compte</Link></li>
                         <li><Link href="/orders" className="hover:text-grandmax-blue transition">Suivre ma commande</Link></li>
-                        <li><Link href="#" className="hover:text-grandmax-blue transition">Politique de retour</Link></li>
+                        <li><Link href="/politique-de-retour" className="hover:text-grandmax-blue transition">Politique de retour</Link></li>
+                        <li><Link href="#" className="hover:text-grandmax-blue transition">Garantie</Link></li>
                         <li><Link href="#" className="hover:text-grandmax-blue transition">Politique de confidentialité</Link></li>
                         <li><Link href="#" className="hover:text-grandmax-blue transition">Conditions d'utilisation</Link></li>
                     </ul>
