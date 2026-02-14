@@ -1,4 +1,3 @@
-import React from 'react';
 import { Metadata } from 'next';
 import { Users, Handshake, Zap, BookOpen, Heart, Leaf, Trophy, Target, Globe } from 'lucide-react';
 
