@@ -56,6 +56,7 @@ export default function Footer() {
                         <li><Link href="/store" className="hover:text-grandmax-blue transition">Nos produits</Link></li>
                         <li><Link href="https://pro.grandmaxinfinity.com" className="hover:text-grandmax-blue transition">Devenir vendeur</Link></li>
                         <li><Link href="https://tmax.grandmaxinfinity.com" className="hover:text-grandmax-blue transition">Devenir livreur</Link></li>
+                        <li><Link href="/communaute" className="hover:text-grandmax-blue transition">Communauté</Link></li>
                     </ul>
                 </div>
 
