@@ -3,10 +3,8 @@
 import { useState, useEffect } from "react";
 import ProductCard from "@/components/product/ProductCard";
 import Link from "next/link";
-import { useCart } from "@/lib/context/CartContext";
 import { useCategories } from "@/lib/context/CategoryContext";
 import { notFound, useParams } from "next/navigation";
-import { ChevronRight, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { getProductsBySubCategory } from "@/lib/api";
 import { Product } from "@/types/product";
@@ -17,7 +15,6 @@ export default function SubCategoryPage() {
     const params = useParams();
     const slug = params.slug as string;
     const subslug = params.subslug as string;
-    const { addToCart } = useCart();
     const { categories, isLoading: categoriesLoading, error } = useCategories();
 
     const [products, setProducts] = useState<Product[]>([]);
@@ -45,11 +42,8 @@ export default function SubCategoryPage() {
 
     if (categoriesLoading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-white">
-                <div className="flex flex-col items-center gap-4">
-                    <Loader2 className="w-12 h-12 text-grandmax-blue animate-spin" />
-                    <p className="text-gray-500 font-medium">Chargement...</p>
-                </div>
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-grandmax-blue"></div>
             </div>
         );
     }
@@ -107,27 +101,8 @@ export default function SubCategoryPage() {
                     </div>
                 </div>
             </div>
-            {/* Breadcrumb */}
-            <div className="bg-gray-50 border-b">
-                <div className="max-w-[1400px] mx-auto px-4 py-3 text-sm text-gray-500 flex items-center gap-2">
-                    <Link href="/" className="hover:text-grandmax-blue">Accueil</Link>
-                    <ChevronRight size={14} />
-                    <Link href={`/category/${category.slug}`} className="hover:text-grandmax-blue">{category.label}</Link>
-                    <ChevronRight size={14} />
-                    <span className="text-gray-900 font-medium">{subcategory.label}</span>
-                </div>
-            </div>
 
             <main className="max-w-[1400px] mx-auto px-4 py-8">
-                <div className="flex items-end justify-between mb-8">
-                    <div>
-                        <h1 className="text-3xl font-bold text-grandmax-dark mb-2">{subcategory.label}</h1>
-                        <p className="text-gray-500">
-                            Découvrez notre sélection de {subcategory.label.toLowerCase()} dans la catégorie {category.label.toLowerCase()}.
-                        </p>
-                    </div>
-                </div>
-
                 {isLoading ? (
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                         {[...Array(8)].map((_, i) => (
@@ -144,8 +119,24 @@ export default function SubCategoryPage() {
                                 />
                             ))}
                             {products.length === 0 && (
-                                <div className="col-span-full py-20 text-center">
-                                    <p className="text-gray-500 text-lg">Aucun produit trouvé dans cette sous-catégorie pour le moment.</p>
+                                <div className="col-span-full py-6 text-center">
+                                    <div className="py-6 text-center">
+                                        <div className="mb-8 inline-flex items-center justify-center w-32 h-32 bg-gray-50 rounded-[3rem] border border-gray-100 shadow-inner relative">
+                                            <span className="text-6xl filter grayscale opacity-50">🛍️</span>
+                                            <div className="absolute -top-2 -right-2 w-10 h-10 bg-grandmax-blue rounded-full flex items-center justify-center border-4 border-white">
+                                                <span className="text-white text-xl font-bold">!</span>
+                                            </div>
+                                        </div>
+                                        <h2 className="text-3xl font-black text-grandmax-dark mb-4 uppercase tracking-tight">Oups ! C'est vide.</h2>
+                                        <p className="text-gray-500 max-w-md mx-auto mb-10 text-lg">
+                                            Nous n'avons trouvé aucun produit disponible dans la catégorie <strong>{subcategory.label}</strong> pour le moment. Nous en rajoutons prochainement !
+                                        </p>
+                                        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                                            <Link href="/store" className="px-10 py-4 bg-grandmax-blue text-white font-black rounded-2xl shadow-xl shadow-grandmax-blue/20 hover:-translate-y-1 transition-transform uppercase tracking-wider text-sm text-center">
+                                                Voir la boutique
+                                            </Link>
+                                        </div>
+                                    </div>
                                 </div>
                             )}
                         </div>
@@ -156,6 +147,16 @@ export default function SubCategoryPage() {
                             onPageChange={handlePageChange}
                             className="mt-12"
                         />
+
+                        {/* Explore More Categories */}
+                        <section className="bg-gray-50 py-24 mt-12 border-t border-gray-100">
+                            <div className="max-w-7xl mx-auto px-4 text-center">
+                                <h3 className="text-3xl font-black text-grandmax-dark mb-12 uppercase tracking-tighter">Continuer <span className="text-grandmax-blue">l'exploration</span></h3>
+                                <Link href={`/category/${category.slug}`} className="px-12 py-5 bg-white border-2 border-grandmax-dark text-grandmax-dark font-black rounded-[2rem] hover:bg-grandmax-dark hover:text-white transition-all duration-300 shadow-xl shadow-gray-200 uppercase tracking-widest text-sm">
+                                    VOIR LA CATÉGORIE {category.label}
+                                </Link>
+                            </div>
+                        </section>
                     </>
                 )}
             </main>

@@ -1182,7 +1182,7 @@ function CheckoutContent() {
                                                 <img src="https://docs.cinetpay.com/images/logo-new.png" alt="CinetPay" className="h-6 object-contain" />
                                             </div>
                                         </div>
-                                        <div className={`p-4 border rounded-lg flex items-center gap-3 cursor-pointer transition ${paymentMethod === 'orange_money' ? 'border-grandmax-blue bg-blue-50 ring-1 ring-grandmax-blue' : 'border-gray-200 hover:border-gray-300'}`}
+                                        {/* <div className={`p-4 border rounded-lg flex items-center gap-3 cursor-pointer transition ${paymentMethod === 'orange_money' ? 'border-grandmax-blue bg-blue-50 ring-1 ring-grandmax-blue' : 'border-gray-200 hover:border-gray-300'}`}
                                             onClick={() => setPaymentMethod('orange_money')}>
                                             <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${paymentMethod === 'orange_money' ? 'border-grandmax-blue bg-grandmax-blue' : 'border-gray-300'}`}>
                                                 {paymentMethod === 'orange_money' && <div className="w-2 h-2 rounded-full bg-white" />}
@@ -1191,7 +1191,7 @@ function CheckoutContent() {
                                                 <p className="font-bold text-gray-800">Orange Money</p>
                                                 <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Orange_logo.svg/1200px-Orange_logo.svg.png" alt="Orange Money" className="h-6 w-6 object-contain" />
                                             </div>
-                                        </div>
+                                        </div> */}
                                     </div>
                                 )}
                             </div>

@@ -1,55 +1,49 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import ProductCard from "@/components/product/ProductCard";
-import { useCart } from "@/lib/context/CartContext";
 import { notFound, useParams } from "next/navigation";
 import Link from "next/link";
-import { ChevronRight, Loader2 } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import Image from "next/image";
 import { useCategories } from "@/lib/context/CategoryContext";
+import SubCategorySection from "@/components/product/SubCategorySection";
 import { getProductsByCategory } from "@/lib/api";
 import { Product } from "@/types/product";
-import { Meta } from "@/types/common";
-import Pagination from "@/components/ui/Pagination";
-
+import ProductCard from "@/components/product/ProductCard";
 
 export default function CategoryPage() {
     const params = useParams();
     const slug = params.slug as string;
-    const { addToCart } = useCart();
     const { categories, isLoading: categoriesLoading } = useCategories();
 
     const [products, setProducts] = useState<Product[]>([]);
-    const [meta, setMeta] = useState<Meta>({ page: 1, perPage: 16, total: 0, totalPage: 0 });
-    const [isLoading, setIsLoading] = useState(true);
-    const [page, setPage] = useState(1);
+    const [totalProducts, setTotalProducts] = useState<number | null>(null);
+    const [isLoadingProducts, setIsLoadingProducts] = useState(true);
 
     useEffect(() => {
-        const fetchProducts = async () => {
-            setIsLoading(true);
+        const checkProducts = async () => {
+            setIsLoadingProducts(true);
             try {
-                const response = await getProductsByCategory(slug, page, 16);
+                // We just need to check if there are any products in this category
+                const response = await getProductsByCategory(slug, 1, 16);
                 if (response.success) {
                     setProducts(response.data.products);
-                    setMeta(response.data.meta);
+                    setTotalProducts(response.data.meta.total);
                 }
             } catch (err) {
-                console.error("Error fetching category products:", err);
+                console.error("Error checking products:", err);
+                setTotalProducts(0);
             } finally {
-                setIsLoading(false);
+                setIsLoadingProducts(false);
             }
         };
-        fetchProducts();
-    }, [slug, page]);
+        checkProducts();
+    }, [slug]);
 
-    if (categoriesLoading) {
+    if (categoriesLoading || isLoadingProducts) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-white">
-                <div className="flex flex-col items-center gap-4">
-                    <Loader2 className="w-12 h-12 text-grandmax-blue animate-spin" />
-                    <p className="text-gray-500 font-medium">Chargement de la catégorie...</p>
-                </div>
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-grandmax-blue"></div>
             </div>
         );
     }
@@ -60,77 +54,97 @@ export default function CategoryPage() {
         return notFound();
     }
 
-    const handlePageChange = (newPage: number) => {
-        setPage(newPage);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
+    const hasSubcategories = category.subcategories && category.subcategories.length > 0;
+    const isEmpty = totalProducts === 0;
 
     return (
         <div className="bg-white min-h-screen">
-            {/* Hero Category */}
-            <div className="relative h-64 md:h-80 w-full overflow-hidden bg-gray-200">
-                {category.image ? (
+            {/* Minimalist Hero Category */}
+            <div className="relative h-72 md:h-96 w-full overflow-hidden bg-grandmax-dark">
+                {category.image && (
                     <Image
                         src={category.image}
                         alt={category.label}
                         fill
-                        className="object-cover"
+                        className="object-cover opacity-60 mix-blend-overlay"
                         priority
                     />
-                ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-400">
-                        Image non disponible
-                    </div>
                 )}
-                <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                    <div className="text-center text-white">
-                        <h1 className="text-4xl md:text-5xl font-bold mb-4">{category.label}</h1>
-                        <p className="text-lg opacity-90">Découvrez nos produits {category.label.toLowerCase()}</p>
+
+                {/* Background Decor */}
+                <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                    <div className="absolute top-1/2 left-0 -translate-y-1/2 w-[500px] h-[500px] bg-grandmax-blue/20 rounded-full blur-[120px]"></div>
+                    <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-blue-500/10 rounded-full blur-[100px]"></div>
+                </div>
+
+                <div className="absolute inset-0 flex flex-col items-center justify-center px-4">
+                    <div className="text-center relative z-10">
+                        <h1 className="text-5xl md:text-7xl font-black text-white mb-6 uppercase tracking-tighter italic">
+                            {category.label}<span className="text-grandmax-blue">.</span>
+                        </h1>
+                        <p className="text-blue-100/70 max-w-xl mx-auto text-lg md:text-xl font-medium tracking-wide">
+                            Explorez le meilleur de la technologie dans notre univers {category.label.toLowerCase()}.
+                        </p>
                     </div>
                 </div>
             </div>
 
-            {/* Breadcrumb */}
-            <div className="bg-gray-50 border-b">
-                <div className="max-w-[1400px] mx-auto px-4 py-3 text-sm text-gray-500 flex items-center gap-2">
-                    <Link href="/" className="hover:text-grandmax-blue">Accueil</Link>
-                    <ChevronRight size={14} />
-                    <span className="text-gray-900 font-medium">{category.label}</span>
+            {/* Breadcrumb with Premium feel */}
+            <div className="bg-gray-50/50 backdrop-blur-md sticky top-0 z-30 border-b border-gray-100">
+                <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center gap-3 text-xs md:text-sm font-bold uppercase tracking-widest">
+                    <Link href="/" className="text-gray-400 hover:text-grandmax-blue transition-colors">Accueil</Link>
+                    <ChevronRight size={14} className="text-gray-300" />
+                    <span className="text-grandmax-dark underline decoration-grandmax-blue decoration-2 underline-offset-4">{category.label}</span>
                 </div>
             </div>
 
-            <main className="max-w-[1400px] mx-auto px-4 py-12">
-                {isLoading ? (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                        {[...Array(8)].map((_, i) => (
-                            <div key={i} className="bg-gray-100 rounded-lg animate-pulse aspect-[3/4]"></div>
+            <main className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
+                {isEmpty ? (
+                    <div className="py-6 text-center">
+                        <div className="mb-8 inline-flex items-center justify-center w-32 h-32 bg-gray-50 rounded-[3rem] border border-gray-100 shadow-inner relative">
+                            <span className="text-6xl filter grayscale opacity-50">🛍️</span>
+                            <div className="absolute -top-2 -right-2 w-10 h-10 bg-grandmax-blue rounded-full flex items-center justify-center border-4 border-white">
+                                <span className="text-white text-xl font-bold">!</span>
+                            </div>
+                        </div>
+                        <h2 className="text-3xl font-black text-grandmax-dark mb-4 uppercase tracking-tight">Oups ! C'est vide.</h2>
+                        <p className="text-gray-500 max-w-md mx-auto mb-10 text-lg">
+                            Nous n'avons trouvé aucun produit disponible dans la catégorie <strong>{category.label}</strong> pour le moment. Nous en rajoutons prochainement !
+                        </p>
+                        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                            <Link href="/store" className="px-10 py-4 bg-grandmax-blue text-white font-black rounded-2xl shadow-xl shadow-grandmax-blue/20 hover:-translate-y-1 transition-transform uppercase tracking-wider text-sm text-center">
+                                Voir la boutique
+                            </Link>
+                        </div>
+                    </div>
+                ) : hasSubcategories ? (
+                    <div className="space-y-24">
+                        {category.subcategories!.map((sub) => (
+                            <SubCategorySection
+                                key={sub.id}
+                                categorySlug={category.slug}
+                                subcategory={sub}
+                            />
                         ))}
                     </div>
                 ) : (
-                    <>
-                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                            {products.map((product) => (
-                                <ProductCard
-                                    key={product.id}
-                                    product={product}
-                                />
-                            ))}
-                            {products.length === 0 && (
-                                <div className="col-span-full py-20 text-center">
-                                    <p className="text-gray-500 text-lg">Aucun produit trouvé dans cette catégorie pour le moment.</p>
-                                </div>
-                            )}
-                        </div>
-
-                        <Pagination
-                            currentPage={meta.page}
-                            totalPages={meta.totalPage}
-                            onPageChange={handlePageChange}
-                            className="mt-12"
-                        />
-                    </>
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
+                        {products.map((product) => (
+                            <ProductCard key={product.id} product={product} />
+                        ))}
+                    </div>
                 )}
             </main>
+
+            {/* Explore More Categories */}
+            <section className="bg-gray-50 py-24 mt-12 border-t border-gray-100">
+                <div className="max-w-7xl mx-auto px-4 text-center">
+                    <h3 className="text-3xl font-black text-grandmax-dark mb-12 uppercase tracking-tighter">Continuer <span className="text-grandmax-blue">l'exploration</span></h3>
+                    <Link href="/categories" className="px-12 py-5 bg-white border-2 border-grandmax-dark text-grandmax-dark font-black rounded-[2rem] hover:bg-grandmax-dark hover:text-white transition-all duration-300 shadow-xl shadow-gray-200 uppercase tracking-widest text-sm">
+                        VOIR TOUTES LES CATÉGORIES
+                    </Link>
+                </div>
+            </section>
         </div>
     );
 }
