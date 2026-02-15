@@ -1,29 +1,95 @@
-import Link from "next/link";
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Image from "next/image";
+
+const banners = [
+    {
+        id: 1,
+        image: "/banners/banner1.jpg",
+        alt: "Grand Max Infinity Banner 1",
+    },
+    {
+        id: 2,
+        image: "/banners/banner2.jpg",
+        alt: "Grand Max Infinity Banner 2",
+    },
+];
 
 export default function HeroSection() {
+    const [currentIndex, setCurrentIndex] = useState(0);
+
+    const prevSlide = useCallback(() => {
+        const isFirstSlide = currentIndex === 0;
+        const newIndex = isFirstSlide ? banners.length - 1 : currentIndex - 1;
+        setCurrentIndex(newIndex);
+    }, [currentIndex]);
+
+    const nextSlide = useCallback(() => {
+        const isLastSlide = currentIndex === banners.length - 1;
+        const newIndex = isLastSlide ? 0 : currentIndex + 1;
+        setCurrentIndex(newIndex);
+    }, [currentIndex]);
+
+    useEffect(() => {
+        const timer = setInterval(() => {
+            nextSlide();
+        }, 5000);
+        return () => clearInterval(timer);
+    }, [nextSlide]);
+
     return (
         <section className="bg-white">
-            {/* Main Hero Grid */}
-            <div className="max-w-[1500px] mx-auto">
-                <div className="relative h-[400px] md:h-[500px] w-full bg-gray-200 overflow-hidden">
-                    {/* Placeholder for Hero Image */}
-                    <div className="absolute inset-0 bg-gradient-to-r from-gray-900/10 to-transparent z-10" />
-                    <div className="absolute inset-0 flex items-center justify-center text-gray-400">
-                        {/* Mock Image Background */}
-                        <div className="w-full h-full bg-grandmax-blue/10 flex items-center justify-center">
-                            <span className="text-4xl font-bold text-grandmax-blue/20">Banner Image Area</span>
+            <div className="max-w-[1500px] mx-auto px-0 sm:px-4 md:px-6 lg:px-8 pt-4">
+                <div className="relative h-[350px] sm:h-[450px] md:h-[550px] lg:h-[600px] w-full rounded-2xl overflow-hidden group shadow-2xl">
+                    {/* Banners */}
+                    {banners.map((banner, index) => (
+                        <div
+                            key={banner.id}
+                            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${index === currentIndex ? "opacity-100 z-10" : "opacity-0 z-0"
+                                }`}
+                        >
+                            <Image
+                                src={banner.image}
+                                alt={banner.alt}
+                                fill
+                                priority={index === 0}
+                                className="object-cover md:object-fill"
+                            />
                         </div>
+                    ))}
+
+                    {/* Navigation Arrows */}
+                    <button
+                        onClick={prevSlide}
+                        className="hidden group-hover:flex absolute left-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 items-center justify-center rounded-full bg-white/20 backdrop-blur-md text-white hover:bg-white/40 transition border border-white/30"
+                    >
+                        <ChevronLeft size={24} />
+                    </button>
+                    <button
+                        onClick={nextSlide}
+                        className="hidden group-hover:flex absolute right-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 items-center justify-center rounded-full bg-white/20 backdrop-blur-md text-white hover:bg-white/40 transition border border-white/30"
+                    >
+                        <ChevronRight size={24} />
+                    </button>
+
+                    {/* Pagination Dots */}
+                    <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex gap-2">
+                        {banners.map((_, index) => (
+                            <button
+                                key={index}
+                                onClick={() => setCurrentIndex(index)}
+                                className={`w-3 h-3 rounded-full transition-all duration-300 ${index === currentIndex
+                                        ? "bg-grandmax-blue w-8"
+                                        : "bg-white/50 hover:bg-white/80"
+                                    }`}
+                            />
+                        ))}
                     </div>
 
-                    <div className="absolute left-8 md:left-16 top-1/2 -translate-y-1/2 z-20 max-w-lg">
-                        <h1 className="text-4xl md:text-6xl font-black text-grandmax-dark mb-4 leading-tight">
-                            UNE VISION <span className="text-grandmax-blue">INFINIE</span> DU COMMERCE
-                        </h1>
-                        <p className="text-lg text-gray-700 mb-8 font-medium">Découvrez nos meilleures offres sur une large sélection de produits.</p>
-                        <Link href="#" className="bg-grandmax-blue text-white px-8 py-3 rounded-full font-bold hover:bg-blue-600 transition shadow-lg hover:shadow-xl transform hover:-translate-y-1">
-                            Acheter Maintenant
-                        </Link>
-                    </div>
+                    {/* Subtle Overlay to make it feel premium */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent pointer-events-none z-10" />
                 </div>
             </div>
         </section>
