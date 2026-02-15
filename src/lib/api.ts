@@ -55,6 +55,24 @@ function extractJson(text: string): any {
 }
 
 
+export async function getProducts(page: number = 1, perPage: number = 20): Promise<GetProductsResponse> {
+    try {
+        const response = await fetchWithRetry(`${API_BASE_URL}/products/all?page=${page}&per_page=${perPage}`, {
+            next: { revalidate: 3600 } // Cache for 1 hour
+        });
+
+        if (!response.ok) {
+            throw new Error(`Failed to fetch products: ${response.statusText}`);
+        }
+
+        const text = await response.text();
+        return extractJson(text);
+    } catch (error) {
+        console.error("Error fetching products:", error);
+        return { success: false, data: { products: [], meta: { page: 1, perPage: perPage, total: 0, totalPage: 0 } } };
+    }
+}
+
 export async function getCategories(): Promise<GetCategoryResponse> {
     try {
         const response = await fetchWithRetry(`${API_BASE_URL}/products/categories?with_subcategories=true`, {
