@@ -68,7 +68,7 @@ export default function CategorySection() {
                         return (
                             <Link
                                 key={category.id}
-                                href={`/products/category/${category.slug}`}
+                                href={`/category/${category.slug}`}
                                 className={`flex flex-col items-center group ${index >= 4 ? 'hidden sm:flex' : ''}`}
                             >
                                 <div className="relative w-20 h-20 sm:w-24 sm:h-24 mb-4">
