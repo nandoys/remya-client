@@ -7,9 +7,17 @@ async function fetchWithRetry(url: string, options: RequestInit = {}, retries: n
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), timeout);
 
+    const headers = new Headers(options.headers || {});
+
+    // Add X-Frontend-Domain header
+    if (typeof window !== 'undefined') {
+        headers.set('X-Frontend-Domain', window.location.origin);
+    }
+
     try {
         const response = await fetch(url, {
             ...options,
+            headers,
             signal: controller.signal
         });
         clearTimeout(id);

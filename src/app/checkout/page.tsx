@@ -412,8 +412,8 @@ function CheckoutContent() {
     const grandTotal = totalPrice + totalShipping + profilePrice;
 
     // Validation
-    const isBillingValid = formData.billingAddress1 && formData.billingCity && formData.billingCountry;
-    const isShippingValid = !shipToDifferentAddress || (formData.shippingAddress1 && formData.shippingCity && formData.shippingCountry && formData.shippingFirstName && formData.shippingLastName);
+    const isBillingValid = formData.billingAddress1 && formData.billingCity && formData.billingCountry && formData.billingEmail && formData.billingPhone && formData.billingState && formData.billingPostcode && formData.billingFirstName && formData.billingLastName;
+    const isShippingValid = !shipToDifferentAddress || (formData.shippingAddress1 && formData.shippingCity && formData.shippingCountry && formData.shippingFirstName && formData.shippingLastName && formData.shippingEmail && formData.shippingPhone && formData.shippingState && formData.shippingPostcode);
 
     const isIdentityValid = isAuthenticated || (
         authMode === 'register' ?
@@ -763,37 +763,49 @@ function CheckoutContent() {
 
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Prénom</label>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Prénom <span className="text-red-500">*</span>
+                                        </label>
                                         <input
                                             type="text" name="billingFirstName" value={formData.billingFirstName} onChange={handleInputChange}
-                                            className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                            className={`w-full p-2 border rounded-md bg-gray-50 outline-none ${showErrors && !formData.billingFirstName ? 'border-red-500 ring-1 ring-red-500' : ''}`}
                                         />
+                                        {showErrors && !formData.billingFirstName && <p className="text-xs text-red-500 mt-1">Le prénom est obligatoire.</p>}
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Nom</label>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Nom <span className="text-red-500">*</span>
+                                        </label>
                                         <input
                                             type="text" name="billingLastName" value={formData.billingLastName} onChange={handleInputChange}
-                                            className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                            className={`w-full p-2 border rounded-md bg-gray-50 outline-none ${showErrors && !formData.billingLastName ? 'border-red-500 ring-1 ring-red-500' : ''}`}
                                         />
+                                        {showErrors && !formData.billingLastName && <p className="text-xs text-red-500 mt-1">Le nom est obligatoire.</p>}
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Email (Optionnel)</label>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Email <span className="text-red-500">*</span>
+                                        </label>
                                         <input
                                             type="email" name="billingEmail" value={formData.billingEmail} onChange={handleInputChange}
-                                            className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                            className={`w-full p-2 border rounded-md bg-gray-50 outline-none ${showErrors && !formData.billingEmail ? 'border-red-500 ring-1 ring-red-500' : ''}`}
                                             placeholder="Pour la facturation"
                                         />
+                                        {showErrors && !formData.billingEmail && <p className="text-xs text-red-500 mt-1">L'email de facturation est obligatoire.</p>}
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Téléphone (Optionnel)</label>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Téléphone <span className="text-red-500">*</span>
+                                        </label>
                                         <input
                                             type="tel" name="billingPhone" value={formData.billingPhone} onChange={handleInputChange}
-                                            className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                            className={`w-full p-2 border rounded-md bg-gray-50 outline-none ${showErrors && !formData.billingPhone ? 'border-red-500 ring-1 ring-red-500' : ''}`}
                                             placeholder="Pour la facturation"
                                         />
+                                        {showErrors && !formData.billingPhone && <p className="text-xs text-red-500 mt-1">Le téléphone de facturation est obligatoire.</p>}
                                     </div>
                                 </div>
 
@@ -805,18 +817,23 @@ function CheckoutContent() {
                                     />
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-4">
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Pays / Région</label>
-                                    <CustomSelect
-                                        name="billingCountry"
-                                        value={formData.billingCountry}
-                                        onChange={(value) => handleInputChange({ target: { name: 'billingCountry', value } } as any)}
-                                        options={[
-                                            { key: "CA", label: "Canada", icon: <span className="text-xl">🇨🇦</span>, description: "Canada" },
-                                            { key: "CD", label: "Congo (Kinshasa)", icon: <span className="text-xl">🇨🇩</span>, description: "République Démocratique du Congo" }
-                                        ]}
-                                        placeholder="Sélectionner un pays"
-                                    />
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Pays / Région <span className="text-red-500">*</span>
+                                    </label>
+                                    <div className={showErrors && !formData.billingCountry ? 'ring-1 ring-red-500 rounded-md' : ''}>
+                                        <CustomSelect
+                                            name="billingCountry"
+                                            value={formData.billingCountry}
+                                            onChange={(value) => handleInputChange({ target: { name: 'billingCountry', value } } as any)}
+                                            options={[
+                                                { key: "CA", label: "Canada", icon: <span className="text-xl">🇨🇦</span>, description: "Canada" },
+                                                { key: "CD", label: "Congo (Kinshasa)", icon: <span className="text-xl">🇨🇩</span>, description: "République Démocratique du Congo" }
+                                            ]}
+                                            placeholder="Sélectionner un pays"
+                                        />
+                                    </div>
+                                    {showErrors && !formData.billingCountry && <p className="text-xs text-red-500 mt-1">Le pays est obligatoire.</p>}
                                 </div>
 
                                 <div>
@@ -848,21 +865,26 @@ function CheckoutContent() {
                                         {showErrors && !formData.billingCity && <p className="text-xs text-red-500 mt-1">La ville est obligatoire.</p>}
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">État / Région (Optionnel)</label>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            État / Région <span className="text-red-500">*</span>
+                                        </label>
                                         <input
-                                            type="text" name="billingStatestate" value={formData.billingState} onChange={handleInputChange}
-                                            className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                            type="text" name="billingState" value={formData.billingState} onChange={handleInputChange}
+                                            className={`w-full p-2 border rounded-md bg-gray-50 outline-none ${showErrors && !formData.billingState ? 'border-red-500 ring-1 ring-red-500' : ''}`}
                                         />
+                                        {showErrors && !formData.billingState && <p className="text-xs text-red-500 mt-1">L'état/région est obligatoire.</p>}
                                     </div>
                                 </div>
-
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Code postal (Optionnel)</label>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Code postal <span className="text-red-500">*</span>
+                                        </label>
                                         <input
                                             type="text" name="billingPostcode" value={formData.billingPostcode} onChange={handleInputChange}
-                                            className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                            className={`w-full p-2 border rounded-md bg-gray-50 outline-none ${showErrors && !formData.billingPostcode ? 'border-red-500 ring-1 ring-red-500' : ''}`}
                                         />
+                                        {showErrors && !formData.billingPostcode && <p className="text-xs text-red-500 mt-1">Le code postal est obligatoire.</p>}
                                     </div>
                                 </div>
                             </div>
@@ -891,37 +913,49 @@ function CheckoutContent() {
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Prénom</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Prénom <span className="text-red-500">*</span>
+                                    </label>
                                     <input
                                         type="text" name="shippingFirstName" value={formData.shippingFirstName} onChange={handleInputChange}
-                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                        className={`w-full p-2 border rounded-md bg-gray-50 outline-none ${showErrors && shipToDifferentAddress && !formData.shippingFirstName ? 'border-red-500 ring-1 ring-red-500' : ''}`}
                                     />
+                                    {showErrors && shipToDifferentAddress && !formData.shippingFirstName && <p className="text-xs text-red-500 mt-1">Le prénom de livraison est obligatoire.</p>}
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Nom</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Nom <span className="text-red-500">*</span>
+                                    </label>
                                     <input
                                         type="text" name="shippingLastName" value={formData.shippingLastName} onChange={handleInputChange}
-                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                        className={`w-full p-2 border rounded-md bg-gray-50 outline-none ${showErrors && shipToDifferentAddress && !formData.shippingLastName ? 'border-red-500 ring-1 ring-red-500' : ''}`}
                                     />
+                                    {showErrors && shipToDifferentAddress && !formData.shippingLastName && <p className="text-xs text-red-500 mt-1">Le nom de livraison est obligatoire.</p>}
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Email (Optionnel)</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Email <span className="text-red-500">*</span>
+                                    </label>
                                     <input
                                         type="email" name="shippingEmail" value={formData.shippingEmail} onChange={handleInputChange}
-                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                        className={`w-full p-2 border rounded-md bg-gray-50 outline-none ${showErrors && shipToDifferentAddress && !formData.shippingEmail ? 'border-red-500 ring-1 ring-red-500' : ''}`}
                                         placeholder="Pour la livraison"
                                     />
+                                    {showErrors && shipToDifferentAddress && !formData.shippingEmail && <p className="text-xs text-red-500 mt-1">L'email de livraison est obligatoire.</p>}
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Téléphone (Optionnel)</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Téléphone <span className="text-red-500">*</span>
+                                    </label>
                                     <input
                                         type="tel" name="shippingPhone" value={formData.shippingPhone} onChange={handleInputChange}
-                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                        className={`w-full p-2 border rounded-md bg-gray-50 outline-none ${showErrors && shipToDifferentAddress && !formData.shippingPhone ? 'border-red-500 ring-1 ring-red-500' : ''}`}
                                         placeholder="Pour la livraison"
                                     />
+                                    {showErrors && shipToDifferentAddress && !formData.shippingPhone && <p className="text-xs text-red-500 mt-1">Le téléphone de livraison est obligatoire.</p>}
                                 </div>
                             </div>
 
@@ -934,17 +968,22 @@ function CheckoutContent() {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Pays / Région</label>
-                                <CustomSelect
-                                    name="shippingCountry"
-                                    value={formData.shippingCountry}
-                                    onChange={(value) => handleInputChange({ target: { name: 'shippingCountry', value } } as any)}
-                                    options={[
-                                        { key: "CA", label: "Canada", icon: <span className="text-xl">🇨🇦</span>, description: "Canada" },
-                                        { key: "CD", label: "Congo (Kinshasa)", icon: <span className="text-xl">🇨🇩</span>, description: "République Démocratique du Congo" }
-                                    ]}
-                                    placeholder="Sélectionner un pays"
-                                />
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Pays / Région <span className="text-red-500">*</span>
+                                </label>
+                                <div className={showErrors && shipToDifferentAddress && !formData.shippingCountry ? 'ring-1 ring-red-500 rounded-md' : ''}>
+                                    <CustomSelect
+                                        name="shippingCountry"
+                                        value={formData.shippingCountry}
+                                        onChange={(value) => handleInputChange({ target: { name: 'shippingCountry', value } } as any)}
+                                        options={[
+                                            { key: "CA", label: "Canada", icon: <span className="text-xl">🇨🇦</span>, description: "Canada" },
+                                            { key: "CD", label: "Congo (Kinshasa)", icon: <span className="text-xl">🇨🇩</span>, description: "République Démocratique du Congo" }
+                                        ]}
+                                        placeholder="Sélectionner un pays"
+                                    />
+                                </div>
+                                {showErrors && shipToDifferentAddress && !formData.shippingCountry && <p className="text-xs text-red-500 mt-1">Le pays de livraison est obligatoire.</p>}
                             </div>
 
                             <div>
@@ -964,7 +1003,7 @@ function CheckoutContent() {
                                 />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
                                         Ville <span className="text-red-500">*</span>
@@ -976,20 +1015,25 @@ function CheckoutContent() {
                                     {showErrors && shipToDifferentAddress && !formData.shippingCity && <p className="text-xs text-red-500 mt-1">La ville de livraison est obligatoire.</p>}
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">État / Région (Optionnel)</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        État / Région <span className="text-red-500">*</span>
+                                    </label>
                                     <input
                                         type="text" name="shippingState" value={formData.shippingState} onChange={handleInputChange}
-                                        className="w-full p-2 border rounded-md bg-gray-50 outline-none"
+                                        className={`w-full p-2 border rounded-md bg-gray-50 outline-none ${showErrors && shipToDifferentAddress && !formData.shippingState ? 'border-red-500 ring-1 ring-red-500' : ''}`}
                                     />
+                                    {showErrors && shipToDifferentAddress && !formData.shippingState && <p className="text-xs text-red-500 mt-1">L'état/région de livraison est obligatoire.</p>}
                                 </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Code postal (Optionnel)</label>
-                                <input
-                                    type="text" name="shippingPostcode" value={formData.shippingPostcode} onChange={handleInputChange}
-                                    className="w-full p-2 border rounded-md bg-gray-50 outline-none"
-                                />
+                                <div className="col-span-2 md:col-span-1">
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Code postal <span className="text-red-500">*</span>
+                                    </label>
+                                    <input
+                                        type="text" name="shippingPostcode" value={formData.shippingPostcode} onChange={handleInputChange}
+                                        className={`w-full p-2 border rounded-md bg-gray-50 outline-none ${showErrors && shipToDifferentAddress && !formData.shippingPostcode ? 'border-red-500 ring-1 ring-red-500' : ''}`}
+                                    />
+                                    {showErrors && shipToDifferentAddress && !formData.shippingPostcode && <p className="text-xs text-red-500 mt-1">Le code postal de livraison est obligatoire.</p>}
+                                </div>
                             </div>
                         </div>
                     )}
