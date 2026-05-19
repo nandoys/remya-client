@@ -4,7 +4,7 @@ import { useCart } from "@/lib/context/CartContext";
 import { useOrder } from "@/lib/context/OrderContext";
 import { useAuth, ProfileType } from "@/lib/context/AuthContext";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getDeliveryQuote, DeliveryQuoteResponse, initCinetPayPayment, initStripePayment } from "@/lib/api";
+import { getDeliveryQuote, DeliveryQuoteResponse, initKelPayPayment, initStripePayment } from "@/lib/api";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { MapPin, AlertCircle, Home, ArrowRight, X, Loader2 } from "lucide-react";
 import PhoneInput from "@/components/ui/PhoneInput";
@@ -91,6 +91,7 @@ function CheckoutContent() {
     const [isRedirecting, setIsRedirecting] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
     const [showSlowMessage, setShowSlowMessage] = useState(false);
+    const [kelPayMobileNumber, setKelPayMobileNumber] = useState("");
 
     const [productLocationModal, setProductLocationModal] = useState<{
         isOpen: boolean;
@@ -107,7 +108,7 @@ function CheckoutContent() {
                 setPaymentMethod("stripe");
             } else {
                 setTld("com");
-                setPaymentMethod("cinetpay");
+                setPaymentMethod("kelpay");
             }
         }
     }, []);
@@ -422,8 +423,9 @@ function CheckoutContent() {
     );
     // If NOT authenticated, we only validate identity.
     // If authenticated, we require full form (Location + Billing + Shipping).
+    const isKelPayReady = paymentMethod !== 'kelpay' || kelPayMobileNumber.length >= 9;
     const isFormValid = isAuthenticated
-        ? (userLocation && isIdentityValid && isBillingValid && isShippingValid && paymentMethod && deliveryQuote)
+        ? (userLocation && isIdentityValid && isBillingValid && isShippingValid && paymentMethod && deliveryQuote && isKelPayReady)
         : isIdentityValid;
 
     if (loadError) return <div className="p-8 text-center text-red-500">Error loading Google Maps.</div>;
@@ -528,16 +530,15 @@ function CheckoutContent() {
             const slowTimer = setTimeout(() => setShowSlowMessage(true), 6000);
 
             try {
-                if (paymentMethod === 'cinetpay') {
+                if (paymentMethod === 'kelpay') {
                     try {
-                        const initResult = await initCinetPayPayment(orderId);
-                        if (initResult.success && typeof initResult.data === 'object' && initResult.data.payment_url) {
-                            redirectUrl = initResult.data.payment_url;
-                        } else {
+                        const initResult = await initKelPayPayment(orderId, kelPayMobileNumber);
+                        if (!initResult.success) {
                             throw new Error(typeof initResult.data === 'string' ? initResult.data : "Échec de l'initialisation du paiement.");
                         }
+                        // KelPay pushes to the mobile — no redirect URL, go to order page
                     } catch (err: any) {
-                        console.error("CinetPay Init Failed:", err);
+                        console.error("KelPay Init Failed:", err);
                         throw err;
                     }
                 } else if (paymentMethod === 'stripe') {
@@ -1216,16 +1217,30 @@ function CheckoutContent() {
                                     </div>
                                 ) : (
                                     <div className="space-y-3">
-                                        <div className={`p-4 border rounded-lg flex items-center gap-3 cursor-pointer transition ${paymentMethod === 'cinetpay' ? 'border-grandmax-blue bg-blue-50 ring-1 ring-grandmax-blue' : 'border-gray-200 hover:border-gray-300'}`}
-                                            onClick={() => setPaymentMethod('cinetpay')}>
-                                            <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${paymentMethod === 'cinetpay' ? 'border-grandmax-blue bg-grandmax-blue' : 'border-gray-300'}`}>
-                                                {paymentMethod === 'cinetpay' && <div className="w-2 h-2 rounded-full bg-white" />}
+                                        <div className={`p-4 border rounded-lg flex items-center gap-3 cursor-pointer transition ${paymentMethod === 'kelpay' ? 'border-grandmax-blue bg-blue-50 ring-1 ring-grandmax-blue' : 'border-gray-200 hover:border-gray-300'}`}
+                                            onClick={() => setPaymentMethod('kelpay')}>
+                                            <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${paymentMethod === 'kelpay' ? 'border-grandmax-blue bg-grandmax-blue' : 'border-gray-300'}`}>
+                                                {paymentMethod === 'kelpay' && <div className="w-2 h-2 rounded-full bg-white" />}
                                             </div>
                                             <div className="flex-1 flex items-center justify-between">
-                                                <p className="font-bold text-gray-800">CinetPay</p>
-                                                <img src="https://docs.cinetpay.com/images/logo-new.png" alt="CinetPay" className="h-6 object-contain" />
+                                                <p className="font-bold text-gray-800">KelPay</p>
+                                                <span className="text-xs font-semibold text-blue-600 bg-blue-100 px-2 py-0.5 rounded">Mobile Money</span>
                                             </div>
                                         </div>
+                                        {paymentMethod === 'kelpay' && (
+                                            <div className="px-1">
+                                                <label className="block text-xs font-semibold text-gray-600 mb-1">Numéro Mobile Money</label>
+                                                <input
+                                                    type="tel"
+                                                    inputMode="numeric"
+                                                    placeholder="ex: 0810000000"
+                                                    value={kelPayMobileNumber}
+                                                    onChange={e => setKelPayMobileNumber(e.target.value.replace(/\D/g, ''))}
+                                                    className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-grandmax-blue"
+                                                />
+                                                <p className="text-[11px] text-gray-400 mt-1">Entrez votre numéro Mobile Money pour recevoir la demande de paiement.</p>
+                                            </div>
+                                        )}
                                         {/* <div className={`p-4 border rounded-lg flex items-center gap-3 cursor-pointer transition ${paymentMethod === 'orange_money' ? 'border-grandmax-blue bg-blue-50 ring-1 ring-grandmax-blue' : 'border-gray-200 hover:border-gray-300'}`}
                                             onClick={() => setPaymentMethod('orange_money')}>
                                             <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${paymentMethod === 'orange_money' ? 'border-grandmax-blue bg-grandmax-blue' : 'border-gray-300'}`}>

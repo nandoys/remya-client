@@ -2,7 +2,7 @@
 
 import { useOrder } from "@/lib/context/OrderContext";
 import { GoogleMap, Marker, useJsApiLoader, Polyline } from "@react-google-maps/api";
-import { CheckCircle, Clock, Package, Truck, AlertCircle } from "lucide-react";
+import { CheckCircle, Clock, Package, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { calculateDistance } from "@/lib/utils";
 import { Order, VendorSubOrder } from "@/types/order";
@@ -10,13 +10,14 @@ import { getCookie, deleteCookie } from "@/lib/utils";
 
 import { useAuth } from "@/lib/context/AuthContext";
 import { useRouter } from "next/navigation";
-import { initCinetPayPayment, initStripePayment } from "@/lib/api";
+import { initKelPayPayment, initStripePayment, checkKelPayTransaction, getOrder } from "@/lib/api";
 import Image from "next/image";
+import PaymentStatusCard from "@/components/order/PaymentStatusCard";
+import { TransactionStatus } from "@/types/order";
 
 const libraries = ["places"];
 
 import { use } from "react";
-import { getOrder } from "@/lib/api";
 import Loader from "@/components/ui/Loader";
 import toast from "react-hot-toast";
 
@@ -29,7 +30,11 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
     const [apiOrder, setApiOrder] = useState<Order | null>(null);
     const [loading, setLoading] = useState(true);
     const [isRetryingPayment, setIsRetryingPayment] = useState(false);
+    const [isCheckingPayment, setIsCheckingPayment] = useState(false);
     const [flashError, setFlashError] = useState<string | null>(null);
+    const [retryMobileNumber, setRetryMobileNumber] = useState("");
+    const [pollCount, setPollCount] = useState(0);
+    const [liveTransactionStatus, setLiveTransactionStatus] = useState<TransactionStatus | null>(null);
 
     const currentOrder = apiOrder || getOrderById(id);
 
@@ -74,6 +79,67 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
             deleteCookie('payment_error');
         }
     }, [id]);
+
+    const refreshOrder = async () => {
+        const token = localStorage.getItem("grandmax_token");
+        if (!token || !id) return;
+        try {
+            const result = await getOrder(id, token);
+            if (result.success) {
+                const o = result.data;
+                const rawSubOrders = o.subOrders || {};
+                const subOrdersArray = Array.isArray(rawSubOrders)
+                    ? rawSubOrders
+                    : Object.entries(rawSubOrders).map(([key, val]: [string, any]) => ({
+                        vendorSlug: key,
+                        vendorName: val.vendorName || key,
+                        ...val
+                    }));
+                setApiOrder({
+                    ...o,
+                    subOrders: subOrdersArray.map((so: any) => ({
+                        ...so,
+                        items: Array.isArray(so.items) ? so.items : (Array.isArray(so.line_items) ? so.line_items : (Array.isArray(so.products) ? so.products : []))
+                    }))
+                });
+                setLiveTransactionStatus(o.transactionStatus ?? null);
+            }
+        } catch (e) {
+            console.error("Failed to refresh order", e);
+        }
+    };
+
+    // Auto-poll when status is PENDING or INITIATED
+    useEffect(() => {
+        const txStatus = liveTransactionStatus ?? currentOrder?.transactionStatus;
+        const shouldPoll = txStatus === 'PENDING' || txStatus === 'INITIATED';
+        if (!shouldPoll || pollCount >= 3) return;
+
+        const interval = setInterval(async () => {
+            const txId = currentOrder?.transactionId;
+            if (!txId) return;
+            try {
+                const res = await checkKelPayTransaction(txId);
+                if (res.success && typeof res.data === 'object') {
+                    const code = res.data.code;
+                    if (code === '0') {
+                        // Payment successful
+                        clearInterval(interval);
+                        setLiveTransactionStatus('SUCCESS');
+                        await refreshOrder();
+                    } else if (code === '1') {
+                        // Any code=1 = failed (transaction failed or not found)
+                        clearInterval(interval);
+                        setLiveTransactionStatus('FAILED');
+                    }
+                }
+            } catch { /* silent */ }
+            setPollCount(c => c + 1);
+        }, 10000);
+
+        return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [liveTransactionStatus, currentOrder?.transactionStatus, currentOrder?.transactionId, pollCount]);
 
     // Redirect if not authenticated (Basic Protection)
     useEffect(() => {
@@ -150,16 +216,32 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
     }
 
     const handleRetryPayment = async () => {
+        const method = currentOrder?.paymentMethod || 'kelpay';
+
+        if (method !== 'stripe' && retryMobileNumber.length < 9) {
+            toast.error("Veuillez entrer votre numéro Mobile Money.");
+            return;
+        }
+
         setIsRetryingPayment(true);
         try {
-            const method = currentOrder?.paymentMethod || 'cinetpay';
-            const initFn = method === 'stripe' ? initStripePayment : initCinetPayPayment;
-
-            const initResult = await initFn(id);
-            if (initResult.success && typeof initResult.data === 'object' && initResult.data.payment_url) {
-                window.location.href = initResult.data.payment_url;
+            if (method === 'stripe') {
+                const initResult = await initStripePayment(id);
+                if (initResult.success && typeof initResult.data === 'object' && initResult.data.payment_url) {
+                    window.location.href = initResult.data.payment_url;
+                } else {
+                    toast.error("Une erreur est survenue lors de la tentative de paiement.");
+                }
             } else {
-                toast.error("Une erreur est survenue lors de la tentative de paiement.");
+                const initResult = await initKelPayPayment(id, retryMobileNumber);
+                if (initResult.success) {
+                    toast.success("Demande de paiement envoyée. Vérifiez votre téléphone.");
+                    setPollCount(0);
+                    setLiveTransactionStatus('PENDING');
+                    await refreshOrder();
+                } else {
+                    toast.error(typeof initResult.data === 'string' ? initResult.data : "Une erreur est survenue lors de la tentative de paiement.");
+                }
             }
         } catch (err: any) {
             console.error("Retry Payment Failed:", err);
@@ -169,42 +251,64 @@ export default function OrderStatusPage({ params }: { params: Promise<{ id: stri
         }
     };
 
+    const handleCheckPayment = async () => {
+        const txId = currentOrder?.transactionId;
+        if (!txId) {
+            toast.error("Identifiant de transaction introuvable.");
+            return;
+        }
+        if (pollCount >= 3) {
+            toast.error("Nombre maximum de vérifications atteint (3/24h).");
+            return;
+        }
+        setIsCheckingPayment(true);
+        try {
+            const res = await checkKelPayTransaction(txId);
+            setPollCount(c => c + 1);
+            if (res.success && typeof res.data === 'object') {
+                const code = res.data.code;
+
+                if (code === '0') {
+                    // Payment successful
+                    setLiveTransactionStatus('SUCCESS');
+                    await refreshOrder();
+                    toast.success("Paiement confirmé !");
+                } else {
+                    // code '1' = failed regardless of transactionstatus
+                    const description = typeof res.data === 'object' && 'description' in res.data
+                        ? String((res.data as any).description)
+                        : null;
+                    setLiveTransactionStatus('FAILED');
+                    toast.error(description || "La transaction a échoué. Vous pouvez initialiser un nouveau paiement.");
+                }
+            } else {
+                toast.error(typeof res.data === 'string' ? res.data : "Impossible de vérifier le statut.");
+            }
+        } catch {
+            toast.error("Erreur lors de la vérification.");
+        } finally {
+            setIsCheckingPayment(false);
+        }
+    };
+
+    const displayedStatus: TransactionStatus = (liveTransactionStatus ?? currentOrder?.transactionStatus ?? '') as TransactionStatus;
+
     return (
         <div className="max-w-[1000px] mx-auto px-4 py-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            {/* Payment Error Banner */}
-            {(currentOrder?.transactionStatus === 'INIT_FAILED' || currentOrder?.transactionStatus === 'FAILED' || currentOrder?.transactionStatus === '') && (
-                <div className="mb-6 rounded-lg bg-red-50 p-3 md:p-4 border-2 border-red-200 animate-in zoom-in-95 duration-500 shadow-md">
-                    <div className="flex items-start">
-                        <div className="flex-shrink-0 mt-1">
-                            <AlertCircle className="h-5 w-5 md:h-6 md:w-6 text-red-500 animate-pulse" />
-                        </div>
-                        <div className="ml-3 flex-1">
-                            <h3 className="text-sm font-bold text-red-800">Échec du paiement</h3>
-                            <p className="text-[11px] md:text-sm text-red-700 mt-1 line-clamp-3 md:line-clamp-none">
-                                {flashError || "L'initialisation du paiement a échoué. Veuillez réessayer ou contacter le support."}
-                            </p>
-                        </div>
-                    </div>
-                    <div className="mt-3 md:mt-4 flex justify-end">
-                        <button
-                            disabled={isRetryingPayment}
-                            onClick={handleRetryPayment}
-                            className="w-full sm:w-auto bg-red-600 text-white px-4 md:px-6 py-2 rounded-md font-bold text-xs md:text-sm hover:bg-red-700 transition shadow-lg disabled:opacity-50 flex justify-center items-center gap-2"
-                        >
-                            {isRetryingPayment ? (
-                                <>
-                                    <div className="w-3 h-3 md:w-4 md:h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                    <span>Tentative...</span>
-                                </>
-                            ) : (
-                                <>
-                                    <Clock size={16} />
-                                    <span>Réessayer le paiement</span>
-                                </>
-                            )}
-                        </button>
-                    </div>
-                </div>
+            {/* Payment Status Card */}
+            {displayedStatus !== undefined && (
+                <PaymentStatusCard
+                    status={displayedStatus}
+                    flashError={flashError}
+                    isRetrying={isRetryingPayment}
+                    isChecking={isCheckingPayment}
+                    retryMobileNumber={retryMobileNumber}
+                    onMobileNumberChange={setRetryMobileNumber}
+                    onRetry={handleRetryPayment}
+                    onCheck={handleCheckPayment}
+                    paymentMethod={currentOrder?.paymentMethod}
+                    pollCount={pollCount}
+                />
             )}
             {/* Header */}
             <div className="bg-white p-4 md:p-6 rounded-lg shadow-sm mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
